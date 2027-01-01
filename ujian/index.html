@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Aplikasi Ujian Online</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-100 min-h-screen text-slate-800 font-sans">
+  <header class="bg-indigo-800 text-white py-8 px-4 text-center shadow-md">
+    <h1 class="text-2xl font-bold">Aplikasi Ujian Online</h1>
+    <p class="text-indigo-200 text-sm mt-1">Silakan pilih ujian yang ingin Anda kerjakan</p>
+    <a id="lnk-lms" href="#" target="_top" class="hidden inline-block mt-3 text-xs text-indigo-200 hover:text-white underline">&larr; Kembali ke LMS</a>
+  </header>
+
+  <main class="max-w-2xl mx-auto p-4 mt-6 space-y-4 pb-16">
+    <div id="daftar-ujian" class="space-y-3">
+      <p class="text-center text-slate-400 text-sm py-8">Memuat daftar ujian...</p>
+    </div>
+
+    <div class="text-center pt-8 border-t border-slate-200">
+      <a id="lnk-admin" href="#" class="text-xs text-slate-400 hover:text-indigo-600 underline">
+        Masuk sebagai Admin / Guru
+      </a>
+    </div>
+  </main>
+
+  <script>
+    // ── Konfigurasi ──────────────────────────────────────────────
+    // APPS_SCRIPT_URL = URL /exec deployment Apps Script Ujian Online.
+    // Diambil dari URL param ?api= (untuk tiket LMS) atau di-hardcode di sini.
+    // Panel ini di-host di GitHub Pages; backend tetap di Apps Script.
+    const APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbzma4yVnzIJ4Yc-2iJ22OByiVZ0e9B5ydfvP9SmL0RM3vOL86aVX6PKTOfeByk4Fj8_kQ/exec';
+    const LMS_URL_DEFAULT  = 'https://apriantodody.github.io/mathedu-web/';
+
+    // Ambil parameter dari URL
+    const _params = new URLSearchParams(location.search);
+    const NISN    = (_params.get('nisn') || '').replace(/[^0-9A-Za-z]/g, '').substring(0, 30);
+    const LMS_URL = _params.get('lms') || LMS_URL_DEFAULT;
+
+    // Link admin
+    document.getElementById('lnk-admin').href = APPS_SCRIPT_URL + '?page=admin';
+
+    // ── Helper fetch ke Apps Script ───────────────────────────────
+    // Content-Type text/plain → simple request, tidak trigger CORS preflight.
+    // Apps Script ContentService selalu menyertakan Access-Control-Allow-Origin: *.
+    function apiCall(action, payload) {
+      return fetch(APPS_SCRIPT_URL, {
+        method: 'POST',
+        body: JSON.stringify(Object.assign({ action: action }, payload || {}))
+      }).then(function (r) {
+        if (!r.ok) throw new Error('HTTP ' + r.status);
+        return r.json();
+      });
+    }
+
+    // ── Muat daftar ujian ─────────────────────────────────────────
+    function muatDaftar() {
+      apiCall('daftar', { nisn: NISN }).then(function (r) {
+        tampilkanDaftar(r.daftar || []);
+      }).catch(function (e) {
+        tampilkanError(e);
+      });
+    }
+
+    function muatDaftarSenyap() {
+      apiCall('daftar', { nisn: NISN }).then(function (r) {
+        tampilkanDaftar(r.daftar || []);
+      }).catch(function () {});
+    }
+
+    muatDaftar();
+    if (LMS_URL) {
+      const l = document.getElementById('lnk-lms');
+      l.href = LMS_URL.replace(/#.*$/, '') + '#ujian';
+      l.classList.remove('hidden');
+    }
+    setInterval(function () { if (!document.hidden) muatDaftarSenyap(); }, 30000);
+    document.addEventListener('visibilitychange', function () { if (!document.hidden) muatDaftarSenyap(); });
+
+    // ── Render ────────────────────────────────────────────────────
+    function fmtWaktu(ms) {
+      return new Date(ms).toLocaleString('id-ID', { weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' });
+    }
+
+    function tampilkanDaftar(list) {
+      const c = document.getElementById('daftar-ujian');
+      if (!list || list.length === 0) {
+        c.innerHTML = '<p class="text-center text-slate-400 text-sm py-8">Belum ada ujian yang tersedia saat ini. Hubungi guru Anda.</p>';
+        return;
+      }
+      c.innerHTML = '';
+      list.forEach(function (u) {
+        const div = document.createElement('div');
+        div.className = 'bg-white p-5 rounded-xl shadow-sm border border-slate-200 flex justify-between items-center gap-3';
+
+        // URL halaman siswa mengerjakan ujian (panel statis di GitHub Pages)
+        const siswaUrl = 'siswa.html?id=' + encodeURIComponent(u.id) + (NISN ? '&nisn=' + encodeURIComponent(NISN) : '') + (LMS_URL ? '&lms=' + encodeURIComponent(LMS_URL) : '');
+        let aksi;
+        if (u.status === 'selesai') {
+          aksi = '<span class="shrink-0 bg-emerald-50 text-emerald-700 border border-emerald-200 text-xs font-semibold px-3 py-2 rounded-lg text-center">&#10003; Sudah dikerjakan</span>';
+        } else if (u.bisa) {
+          aksi = '<a href="' + siswaUrl + '" class="shrink-0 bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold px-4 py-2 rounded-lg shadow transition-all">Mulai</a>';
+        } else {
+          aksi = '<span class="shrink-0 bg-slate-200 text-slate-500 text-xs font-semibold px-3 py-2 rounded-lg text-center">Belum dibuka' + (u.mulai ? '<br><span class="font-normal">' + escapeHtml(fmtWaktu(u.mulai)) + '</span>' : '') + '</span>';
+        }
+
+        div.innerHTML = '<div><h3 class="font-bold text-slate-800">' + escapeHtml(u.judul) + '</h3>' +
+          '<p class="text-xs text-slate-500 mt-1">' + u.jumlahSoal + ' soal &middot; ' + u.durasi + ' menit' + (u.perluToken ? ' &middot; &#128273; perlu kode akses' : '') + '</p></div>' + aksi;
+        c.appendChild(div);
+      });
+    }
+
+    function tampilkanError(err) {
+      document.getElementById('daftar-ujian').innerHTML =
+        '<p class="text-center text-red-500 text-sm py-8">Gagal memuat daftar ujian: ' + escapeHtml(err.message || err) + '</p>';
+    }
+
+    function escapeHtml(s) {
+      return String(s).replace(/[&<>"']/g, function (m) {
+        return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m];
+      });
+    }
+  </script>
+</body>
+</html>
