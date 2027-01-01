@@ -1,0 +1,1716 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MathEdu - LMS SMAN 3 Jember</title>
+    <link rel="manifest" href="manifest.json">
+    <meta name="theme-color" content="#2563eb">
+    <link rel="icon" href="icon-192.png" type="image/png">
+    <link rel="apple-touch-icon" href="icon-192.png">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    
+    <!-- Library Pembaca Excel -->
+    <script src="https://cdn.sheetjs.com/xlsx-latest/package/dist/xlsx.full.min.js"></script>
+    
+    <!-- ☁️ Supabase SDK + Firebase-compat shim ☁️ -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
+    <script>
+        // Konfigurasi Supabase (menggantikan Firebase config)
+        window.__SUPABASE_URL = 'https://aijbzwegcucpwqusqche.supabase.co';
+        window.__SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImFpamJ6d2VnY3VjcHdxdXNxY2hlIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTUwMjkyMDIsImV4cCI6MjExMDYwNTIwMn0.ekN3CKX3S_fJu71sNUsa7dWOfBwPJ4M1X7ypTHPOhMo';
+    </script>
+    <script src="js/supabase-compat.js"></script>
+    <script src="js/supabase-upload.js"></script>
+
+    <style>
+        body { font-family: 'Inter', sans-serif; }
+        .fade-in { animation: fadeIn 0.3s ease-in-out; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        ::-webkit-scrollbar { width: 8px; }
+        ::-webkit-scrollbar-track { background: #f1f1f1; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+        
+        /* Spinner untuk efek loading */
+        .loader-spin { border: 3px solid #f3f3f3; border-top: 3px solid #1e3a8a; border-radius: 50%; width: 20px; height: 20px; animation: spin 1s linear infinite; display: inline-block; vertical-align: middle; }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+        /* Animasi loading grafik trigonometri */
+        @keyframes mt-gambar { 0% { stroke-dashoffset: 100; } 70%, 100% { stroke-dashoffset: 0; } }
+        @keyframes mt-lompat { 0%, 100% { transform: translateY(0); opacity: .45; } 50% { transform: translateY(-9px); opacity: 1; } }
+        .mt-kurva { stroke-dasharray: 100; stroke-dashoffset: 100; animation: mt-gambar 1.8s linear infinite; }
+        .mt-sym { display: inline-block; animation: mt-lompat 1.2s ease-in-out infinite; }
+        #iv-box.iv-fs { position: fixed; inset: 0; width: 100vw; height: 100vh; height: 100dvh; z-index: 200; aspect-ratio: auto !important; border-radius: 0 !important; max-width: none; }
+
+        /* Halaman data memakai gulir halaman; tabel lebar digeser di dalam wadah sendiri. */
+        :root { --lms-surface: #ffffff; --lms-table-heading: #f3f4f6; --lms-table-border: #e5e7eb; --lms-no-width: 2.75rem; --lms-name-width: 10rem; }
+        #lms-main.lms-wide { max-width: none; }
+        .lms-data-page { min-width: 0; width: 100%; }
+        .lms-data-page > div > div:first-child { padding-left: 0; padding-right: 0; }
+        .lms-data-page h1 { overflow-wrap: anywhere; }
+        .lms-data-page select { max-width: 100%; }
+        .lms-table-scroll { width: 100%; max-width: 100%; overflow-x: auto; overscroll-behavior-x: contain; -webkit-overflow-scrolling: touch; }
+        .lms-grade-table { border-collapse: separate; border-spacing: 0; }
+        .lms-grade-table .grade-no, .lms-grade-table .grade-name { position: sticky; z-index: 2; background: var(--lms-surface); }
+        .lms-grade-table .grade-no { left: 0; width: var(--lms-no-width); min-width: var(--lms-no-width); max-width: var(--lms-no-width); }
+        .lms-grade-table .grade-name { left: var(--lms-no-width); width: var(--lms-name-width); min-width: var(--lms-name-width); max-width: var(--lms-name-width); white-space: normal; overflow-wrap: anywhere; box-shadow: 2px 0 0 var(--lms-table-border); }
+        .lms-grade-table thead .grade-no, .lms-grade-table thead .grade-name { z-index: 3; background: var(--lms-table-heading); }
+        @media (min-width: 640px) { :root { --lms-name-width: 13rem; } }
+        @media (max-width: 639px) { .lms-data-page > div > details, .lms-data-page > div > div { padding-left: 0; padding-right: 0; } }
+        @media (prefers-reduced-motion: reduce) { .fade-in { animation: none; } }
+        /* Polesan v3: bentuk seragam (kartu 12px, tombol & isian 8px), kartu statistik, aksi cepat, toolbar menempel. */
+        #lms-main .rounded-2xl, #lms-main .rounded-b-2xl, #lms-main .rounded-t-2xl { border-radius: 0.75rem; }
+        #lms-main .rounded-md, #lms-main input:not([type=checkbox]):not([type=radio]), #lms-main select, #lms-main textarea { border-radius: 0.5rem; }
+        .lms-stat { background: #fff; border: 1px solid #e5e7eb; border-radius: 0.75rem; padding: 1rem; box-shadow: 0 1px 2px rgba(15,23,42,.04); }
+        .lms-stat-icon { width: 2rem; height: 2rem; border-radius: 0.5rem; display: inline-flex; align-items: center; justify-content: center; font-size: .85rem; flex-shrink: 0; }
+        .lms-quick { text-align: left; padding: .75rem; border-radius: 0.75rem; border: 1px solid #e5e7eb; background: #fff; transition: background-color .15s, border-color .15s; }
+        .lms-quick:hover, .lms-quick:focus-visible { background: #eff6ff; border-color: #bfdbfe; }
+        .lms-sticky-toolbar { position: sticky; top: 3.5rem; z-index: 20; }
+        @media (min-width: 1024px) { .lms-sticky-toolbar { top: 0; } }
+    </style>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        brand: {
+                            blue: '#1e3a8a',
+                            light: '#eff6ff',
+                            orange: '#f97316',
+                            green: '#16a34a'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css">
+    <script defer src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script>
+    <script defer src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/contrib/auto-render.min.js"></script>
+    <script defer src="semi.js"></script>
+</head>
+<body class="bg-gray-50 text-gray-800 min-h-screen">
+
+    <!-- Layar Loading Bertema Matematika (tampil saat data awal dari Firebase masih dimuat) -->
+    <div id="app-loading-screen" class="fixed inset-0 bg-white z-[100] flex flex-col items-center justify-center transition-opacity duration-500">
+        <svg viewBox="0 0 200 80" class="w-48 h-20 mx-auto"><line x1="5" y1="40" x2="195" y2="40" stroke="#cbd5e1" stroke-width="1"/><line x1="10" y1="5" x2="10" y2="75" stroke="#cbd5e1" stroke-width="1"/><path class="mt-kurva" pathLength="100" d="M10 40 C 30 0, 50 0, 70 40 S 110 80, 130 40 S 170 0, 190 40" fill="none" stroke="#2563eb" stroke-width="3" stroke-linecap="round"/><circle r="5" fill="#f97316"><animateMotion dur="1.8s" repeatCount="indefinite" calcMode="linear" keyPoints="0;1;1" keyTimes="0;0.7;1" path="M10 40 C 30 0, 50 0, 70 40 S 110 80, 130 40 S 170 0, 190 40"/></circle></svg><div class="flex justify-center gap-4 text-2xl font-serif text-blue-600 mt-1"><span class="mt-sym" style="animation-delay:0.0s">π</span><span class="mt-sym" style="animation-delay:0.15s">∑</span><span class="mt-sym" style="animation-delay:0.3s">√</span><span class="mt-sym" style="animation-delay:0.45s">∫</span><span class="mt-sym" style="animation-delay:0.6s">∞</span></div>
+        <p class="mt-3 text-sm font-bold text-gray-400 tracking-wide animate-pulse">Memuat MathEdu...</p>
+    </div>
+
+    <!-- HALAMAN: Panel Ujian Online (aplikasi ujian ditampilkan di dalam LMS, dengan tombol kembali) -->
+    <div id="view-panel-ujian" class="fixed inset-0 z-[80] bg-white hidden flex-col">
+        <div class="flex items-center gap-1 px-3 py-2 border-b border-gray-200 bg-white flex-shrink-0">
+            <button onclick="app.tutupPanelUjian('home')" class="text-sm font-bold text-gray-700 hover:text-brand-blue px-2 py-1.5 rounded-lg hover:bg-gray-100"><i class="fa-solid fa-arrow-left mr-1"></i> Dashboard</button>
+            <button onclick="app.tutupPanelUjian('kuis')" class="text-sm font-bold text-gray-700 hover:text-brand-blue px-2 py-1.5 rounded-lg hover:bg-gray-100"><i class="fa-solid fa-clipboard-question mr-1"></i> Menu Ujian</button>
+            <span class="flex-1 text-center text-sm font-bold text-gray-800 hidden sm:block">Panel Ujian Online</span>
+            <button onclick="app.bukaPanelDiTabBaru()" title="Buka di tab baru" class="ml-auto sm:ml-0 text-xs font-bold text-gray-500 hover:text-brand-blue px-2 py-1.5 rounded-lg hover:bg-gray-100"><i class="fa-solid fa-up-right-from-square mr-1"></i> Tab baru</button>
+        </div>
+        <div class="relative flex-1 min-h-0">
+            <div id="panel-ujian-loading" class="absolute inset-0 flex flex-col items-center justify-center bg-white text-gray-400 text-sm text-center px-6">
+                <div id="panel-ujian-anim"></div>
+                <p id="panel-ujian-memuat" class="mt-2">Memuat panel ujian...</p>
+                <div id="panel-ujian-gagal" class="hidden max-w-sm text-gray-600">
+                    <i class="fa-solid fa-triangle-exclamation text-amber-500 text-3xl mb-3"></i>
+                    <p class="font-bold text-gray-800">Panel belum tampil di dalam LMS</p>
+                    <p class="text-xs mt-2 leading-relaxed">Biasanya karena browser ini login ke lebih dari satu akun Google, sehingga Google menolak menampilkan panel di dalam halaman lain. Panel tetap bisa dibuka di tab baru. Jika di tab baru juga muncul "Maaf, saat ini tidak dapat membuka file", buka tautan panel lewat jendela penyamaran (incognito).</p>
+                    <div class="flex flex-col gap-2 mt-4">
+                        <button onclick="app.bukaPanelDiTabBaru()" class="bg-teal-600 text-white px-4 py-2.5 rounded-xl font-bold text-sm hover:bg-teal-700">Buka di tab baru</button>
+                        <button onclick="app.bukaPanelDiTabBaru(true)" class="border border-gray-300 text-gray-700 px-4 py-2 rounded-xl font-bold text-xs hover:bg-gray-50">Selalu buka di tab baru di perangkat ini</button>
+                    </div>
+                </div>
+            </div>
+            <iframe id="panel-ujian-frame" title="Panel Ujian Online" class="w-full h-full border-0" allow="clipboard-write; fullscreen"></iframe>
+        </div>
+    </div>
+
+    <!-- MODAL: login singkat ke Ujian Online (hanya jika sesi berakhir) -->
+    <div id="modal-ujian-login" class="fixed inset-0 bg-black bg-opacity-50 z-[70] hidden flex items-center justify-center fade-in">
+        <div class="bg-white rounded-xl shadow-2xl w-full max-w-sm mx-2 p-5 space-y-3">
+            <h3 class="font-bold text-gray-800"><i class="fa-solid fa-key text-teal-600 mr-2"></i> Masuk ke Panel Ujian</h3>
+            <p class="text-xs text-gray-500">Sesi Ujian Online berakhir. Masukkan kata sandi admin untuk melanjutkan.</p>
+            <input type="password" id="ujian-login-pw" class="w-full border border-gray-300 rounded-md p-2 text-sm" onkeydown="if(event.key==='Enter') app.submitUjianLogin()">
+            <p id="ujian-login-info" class="text-xs text-red-600"></p>
+            <div class="flex justify-end gap-2">
+                <button onclick="app.tutupUjianLogin()" class="px-4 py-2 rounded-md text-sm font-bold text-gray-600 hover:bg-gray-100">Batal</button>
+                <button onclick="app.submitUjianLogin()" class="px-4 py-2 rounded-md text-sm font-bold bg-teal-600 text-white hover:bg-teal-700">Masuk</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Overlay loading (dipakai saat menyimpan / menarik data) -->
+    <div id="loading-overlay" class="hidden fixed inset-0 bg-slate-900/50 z-[90] flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl shadow-2xl px-8 py-6 text-center max-w-xs w-full">
+            <svg viewBox="0 0 200 80" class="w-48 h-20 mx-auto"><line x1="5" y1="40" x2="195" y2="40" stroke="#cbd5e1" stroke-width="1"/><line x1="10" y1="5" x2="10" y2="75" stroke="#cbd5e1" stroke-width="1"/><path class="mt-kurva" pathLength="100" d="M10 40 C 30 0, 50 0, 70 40 S 110 80, 130 40 S 170 0, 190 40" fill="none" stroke="#2563eb" stroke-width="3" stroke-linecap="round"/><circle r="5" fill="#f97316"><animateMotion dur="1.8s" repeatCount="indefinite" calcMode="linear" keyPoints="0;1;1" keyTimes="0;0.7;1" path="M10 40 C 30 0, 50 0, 70 40 S 110 80, 130 40 S 170 0, 190 40"/></circle></svg><div class="flex justify-center gap-4 text-2xl font-serif text-blue-600 mt-1"><span class="mt-sym" style="animation-delay:0.0s">π</span><span class="mt-sym" style="animation-delay:0.15s">∑</span><span class="mt-sym" style="animation-delay:0.3s">√</span><span class="mt-sym" style="animation-delay:0.45s">∫</span><span class="mt-sym" style="animation-delay:0.6s">∞</span></div>
+            <p id="loading-pesan" class="mt-3 text-sm font-semibold text-gray-700"></p>
+            <p class="text-xs text-gray-400 mt-1">Mohon tunggu, jangan klik berulang kali</p>
+        </div>
+    </div>
+
+    <!-- Tombol Install PWA (muncul otomatis kalau browser mendukung) -->
+    <button id="btn-install-pwa" onclick="app.installPwa()" class="hidden fixed bottom-20 right-5 z-50 bg-brand-blue text-white px-4 py-3 rounded-full shadow-lg hover:bg-blue-800 transition items-center gap-2 text-sm font-bold">
+        <i class="fa-solid fa-download"></i> Install Aplikasi
+    </button>
+
+    <!-- Bilah atas (khusus HP) -->
+    <div id="mobile-bar" class="lg:hidden sticky top-0 z-40 bg-white border-b border-gray-200 h-14 px-3 flex items-center justify-between">
+        <button onclick="app.toggleSidebar(true)" class="w-10 h-10 rounded-lg hover:bg-gray-100 text-gray-700 text-lg" aria-label="Buka menu"><i class="fa-solid fa-bars"></i></button>
+        <div class="flex items-center gap-2 cursor-pointer" onclick="app.goPage('home')">
+            <img src="logo.jpg" alt="Logo SMAN 3 Jember" class="h-7 w-auto object-contain" onerror="this.src='https://placehold.co/100x100?text=Logo'">
+            <span class="font-bold text-lg text-brand-blue">MathEdu</span>
+        </div>
+        <div class="h-9 w-9 rounded-full bg-brand-blue text-white flex items-center justify-center font-bold text-sm"><span id="mobile-initial">?</span></div>
+    </div>
+
+    <!-- Latar gelap saat menu HP terbuka -->
+    <div id="sidebar-overlay" class="fixed inset-0 bg-black/40 z-40 hidden lg:hidden" onclick="app.toggleSidebar(false)"></div>
+
+    <!-- Menu samping -->
+    <aside id="sidebar" class="fixed inset-y-0 left-0 z-50 w-64 bg-brand-blue text-white flex flex-col transform -translate-x-full lg:translate-x-0 transition-transform duration-200">
+        <div class="px-4 pt-5 pb-3 cursor-pointer" onclick="app.goPage('home')">
+            <div class="bg-white rounded-xl px-3 py-2">
+                <img src="logo.jpg" alt="Logo SMAN 3 Jember" class="h-9 w-auto object-contain mx-auto" onerror="this.src='https://placehold.co/100x100?text=Logo'">
+            </div>
+            <div class="mt-3 flex items-center gap-2">
+                <span class="font-bold text-xl leading-tight">MathEdu</span>
+            </div>
+            <p class="text-[11px] text-blue-200 leading-tight">LMS Matematika Interaktif - SMAN 3 Jember</p>
+        </div>
+        <div class="mx-4 border-t border-white/10"></div>
+        <nav id="sidebar-nav" class="flex-1 overflow-y-auto px-3 py-3 space-y-1"></nav>
+        <div class="p-3 border-t border-white/10">
+            <div id="auth-guest" class="block">
+                <button onclick="app.openLoginModal()" class="w-full bg-brand-orange text-white px-4 py-2.5 rounded-xl font-bold text-sm hover:bg-orange-600 transition"><i class="fa-solid fa-right-to-bracket mr-1"></i> Login</button>
+            </div>
+            <div id="auth-user" class="hidden">
+                <div class="flex items-center gap-3 mb-2 px-1">
+                    <div class="h-10 w-10 flex-shrink-0 rounded-full bg-white text-brand-blue flex items-center justify-center font-bold"><span id="user-initial">U</span></div>
+                    <div class="min-w-0">
+                        <div id="user-name" class="font-bold text-sm truncate">Nama User</div>
+                        <div id="user-role" class="text-xs text-orange-300 font-medium">Role</div>
+                    </div>
+                </div>
+                <button id="btn-change-password" onclick="app.openChangePasswordModal(); app.toggleSidebar(false)" class="w-full text-left px-3 py-2 rounded-lg text-xs text-blue-100 hover:bg-white/10 transition"><i class="fa-solid fa-key mr-2"></i> Ubah Password</button>
+                <button onclick="app.logout()" class="w-full text-left px-3 py-2 rounded-lg text-xs text-red-200 hover:bg-white/10 transition"><i class="fa-solid fa-right-from-bracket mr-2"></i> Keluar</button>
+            </div>
+        </div>
+    </aside>
+
+    <!-- Area isi -->
+    <div class="lg:pl-64 min-h-screen flex flex-col">
+    <main id="lms-main" class="flex-grow w-full max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-6 lg:py-8">
+
+        <!-- VIEW: Dashboard (berisi halaman-halaman: Beranda, Modul, Kuis, Pengumuman, Jadwal, Presensi) -->
+        <div id="view-dashboard" class="fade-in block">
+
+            <!-- Pengalih tab lama (disembunyikan; dipakai fungsi lama) -->
+            <div class="hidden"><button id="tab-btn-modul"></button><button id="tab-btn-kuis"></button></div>
+
+            <!-- Bilah alat daftar: pencarian + tombol tambah (guru) -->
+            <div id="list-toolbar" class="hidden mb-5">
+                <div class="flex flex-col sm:flex-row gap-3 sm:items-center">
+                    <div class="relative w-full sm:max-w-sm">
+                        <input type="text" id="search-input" placeholder="Cari bab atau materi..." class="w-full pl-10 pr-4 py-2.5 rounded-xl border border-gray-200 bg-white text-gray-800 focus:outline-none focus:ring-2 focus:ring-brand-blue shadow-sm text-sm" oninput="app.renderCourses(); app.renderQuizzes();">
+                        <i class="fa-solid fa-search absolute left-4 top-3.5 text-gray-400 text-sm"></i>
+                    </div>
+                    <div id="admin-controls" class="hidden flex gap-2 flex-wrap sm:ml-auto">
+                        <button id="btn-add-course" onclick="app.openAddCourseModal()" class="bg-brand-orange text-white px-4 py-2.5 rounded-xl font-bold text-sm hover:bg-orange-600 transition flex items-center gap-2 shadow-sm"><i class="fa-solid fa-plus"></i> Tambah Modul Baru</button>
+                        <button id="btn-add-quiz" onclick="app.openAddQuizModal()" class="hidden bg-teal-600 text-white px-4 py-2.5 rounded-xl font-bold text-sm hover:bg-teal-700 transition items-center gap-2 shadow-sm"><i class="fa-solid fa-plus"></i> Tambah Kuis Baru</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- HALAMAN: Beranda -->
+            <section id="page-home">
+
+                <!-- Tamu (belum login) -->
+                <div id="home-guest" class="hidden">
+                    <!-- Hero -->
+                    <div class="bg-brand-blue rounded-2xl p-7 md:p-8 text-white relative overflow-hidden">
+                        <div class="relative z-10 max-w-lg">
+                            <h1 class="text-2xl md:text-3xl font-bold mb-2">Selamat datang di MathEdu</h1>
+                            <p class="text-blue-100 text-sm md:text-base leading-relaxed">Platform belajar matematika SMAN 3 Jember — modul video, latihan soal, dan pantau progres belajarmu.</p>
+                            <div class="flex flex-wrap gap-3 mt-5">
+                                <button onclick="app.openLoginPopup('siswa')" class="flex items-center gap-2 bg-white text-brand-blue font-bold px-5 py-2.5 rounded-xl text-sm hover:bg-blue-50 transition shadow-sm">
+                                    <i class="fa-solid fa-right-to-bracket"></i> Masuk sebagai Siswa
+                                </button>
+                                <button onclick="Semi.buka()" class="flex items-center gap-2 bg-white/10 hover:bg-white/20 text-white font-medium px-4 py-2.5 rounded-xl text-sm border border-white/25 transition">
+                                    <i class="fa-solid fa-download"></i> Ujian Semi-offline
+                                </button>
+                            </div>
+                            <p class="text-blue-200/70 text-xs mt-3 flex items-center gap-1.5">
+                                <i class="fa-solid fa-id-badge"></i> Gunakan NISN kamu untuk masuk
+                            </p>
+                        </div>
+                        <span class="absolute right-4 top-1/2 -translate-y-1/2 text-[130px] font-bold text-white/[0.07] hidden md:block select-none" style="font-family:Georgia,serif;line-height:1">√x</span>
+                    </div>
+                    <!-- 3 Kartu Fitur -->
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 mt-5">
+                        <div class="bg-white rounded-2xl border border-gray-100 shadow-sm p-5 cursor-pointer hover:shadow-md transition" onclick="app.openLoginPopup('siswa')">
+                            <div class="w-10 h-10 rounded-xl bg-blue-50 flex items-center justify-center text-brand-blue text-lg mb-3"><i class="fa-solid fa-book-open"></i></div>
+                            <h3 class="font-bold text-gray-800 text-sm mb-1">Modul Belajar</h3>
+                            <p class="text-xs text-gray-500 leading-relaxed">Video interaktif &amp; soal latihan per materi</p>
+                        </div>
+                        <div class="bg-white rounded-2xl border border-gray-100 shadow-sm p-5 cursor-pointer hover:shadow-md transition" onclick="app.openLoginPopup('siswa')">
+                            <div class="w-10 h-10 rounded-xl bg-amber-50 flex items-center justify-center text-amber-700 text-lg mb-3"><i class="fa-solid fa-clipboard-check"></i></div>
+                            <h3 class="font-bold text-gray-800 text-sm mb-1">Ujian &amp; Kuis</h3>
+                            <p class="text-xs text-gray-500 leading-relaxed">Ujian online dengan hasil langsung</p>
+                        </div>
+                        <div class="bg-white rounded-2xl border border-gray-100 shadow-sm p-5 cursor-pointer hover:shadow-md transition" onclick="app.openLoginPopup('siswa')">
+                            <div class="w-10 h-10 rounded-xl bg-emerald-50 flex items-center justify-center text-emerald-700 text-lg mb-3"><i class="fa-solid fa-bullhorn"></i></div>
+                            <h3 class="font-bold text-gray-800 text-sm mb-1">Pengumuman</h3>
+                            <p class="text-xs text-gray-500 leading-relaxed">Info terbaru dari guru matematika</p>
+                        </div>
+                    </div>
+                    <!-- Link masuk guru/admin -->
+                    <p class="text-center text-xs text-gray-400 mt-4">
+                        Guru atau Admin? <button onclick="app.openLoginPopup('guru')" class="text-brand-blue underline font-medium">Masuk di sini</button>
+                    </p>
+                    <div id="ann-slot-guest" class="mt-6"></div>
+                </div>
+
+                <!-- Siswa -->
+                <div id="home-student" class="hidden">
+                    <div class="mb-6">
+                        <h1 class="text-3xl font-bold text-gray-900">Hai, <span id="home-name" class="bg-yellow-200/70 px-1 rounded">Siswa</span></h1>
+                        <p id="home-sub" class="text-sm text-gray-500 mt-1"></p>
+                    </div>
+                    <div class="grid grid-cols-1 xl:grid-cols-3 gap-6">
+                        <div class="xl:col-span-2 space-y-6">
+                            <!-- Progres Belajar Siswa -->
+                            <div id="student-progress-banner" class="hidden bg-white p-5 rounded-2xl shadow-sm border border-gray-200">
+                                <div class="flex flex-col md:flex-row md:items-center justify-between gap-3">
+                                    <div class="flex-grow">
+                                        <div class="flex justify-between items-center mb-1">
+                                            <span class="text-sm font-bold text-gray-700"><i class="fa-solid fa-chart-simple text-brand-blue mr-1"></i> Progres Belajarmu</span>
+                                            <span id="progress-summary-text" class="text-sm font-bold text-brand-blue">0 dari 0 modul selesai</span>
+                                        </div>
+                                        <div class="w-full bg-gray-200 rounded-full h-2.5">
+                                            <div id="progress-summary-bar" class="bg-brand-green h-2.5 rounded-full transition-all duration-500" style="width: 0%"></div>
+                                        </div>
+                                    </div>
+                                    <button id="btn-continue-course" class="hidden bg-brand-blue text-white px-4 py-2 rounded-lg font-medium text-sm hover:bg-blue-800 transition whitespace-nowrap flex-shrink-0">
+                                        <i class="fa-solid fa-play mr-1"></i> Lanjutkan Belajar
+                                    </button>
+                                </div>
+                            </div>
+
+                            <div class="bg-white rounded-2xl shadow-sm border border-gray-200 p-5">
+                                <div class="flex items-center justify-between mb-3">
+                                    <h2 class="font-bold text-gray-800"><i class="fa-solid fa-book-open text-brand-blue mr-2"></i> Modul yang harus dikerjakan</h2>
+                                    <button onclick="app.goPage('modul')" class="text-xs font-bold text-brand-blue hover:underline">Lihat semua</button>
+                                </div>
+                                <div id="home-todo" class="space-y-2"></div>
+                            </div>
+
+                            <div class="bg-white rounded-2xl shadow-sm border border-gray-200 p-5">
+                                <div class="flex items-center justify-between mb-3">
+                                    <h2 class="font-bold text-gray-800"><i class="fa-solid fa-clipboard-question text-teal-600 mr-2"></i> Ujian online</h2>
+                                    <button onclick="app.goPage('kuis')" class="text-xs font-bold text-brand-blue hover:underline">Lihat semua</button>
+                                </div>
+                                <div id="home-quiz" class="space-y-2"></div>
+                            </div>
+                            <!-- Linimasa Semester live di beranda siswa -->
+                            <div id="hs-linimasa"></div>
+                        </div>
+
+                        <div class="space-y-6">
+                            <div class="bg-white rounded-2xl shadow-sm border border-gray-200 p-5">
+                                <h2 class="font-bold text-gray-800 mb-3"><i class="fa-solid fa-calendar-day text-brand-orange mr-2"></i> Jadwal hari ini</h2>
+                                <div id="home-jadwal" class="space-y-2"></div>
+                                <button onclick="app.goPage('jadwal')" class="mt-3 text-xs font-bold text-brand-blue hover:underline">Lihat jadwal lengkap</button>
+                            </div>
+                            <div class="bg-white rounded-2xl shadow-sm border border-gray-200 p-5">
+                                <div class="flex items-center justify-between mb-3">
+                                    <h2 class="font-bold text-gray-800"><i class="fa-solid fa-bullhorn text-yellow-500 mr-2"></i> Pengumuman</h2>
+                                    <button onclick="app.goPage('pengumuman')" class="text-xs font-bold text-brand-blue hover:underline">Semua</button>
+                                </div>
+                                <div id="ann-slot-student"></div>
+                                <p id="home-ann-empty" class="text-xs text-gray-400">Belum ada pengumuman.</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Guru -->
+                <div id="home-admin" class="hidden">
+                    <div class="mb-6">
+                        <h1 class="text-3xl font-bold text-gray-900">Beranda Guru</h1>
+                        <p id="home-admin-sub" class="text-sm text-gray-500 mt-1"></p>
+                    </div>
+                    <!-- Tahun Pelajaran -->
+                    <div class="bg-white rounded-2xl border border-gray-200 shadow-sm p-4 mb-4 flex flex-wrap items-end gap-3">
+                        <div>
+                            <label class="block text-[11px] font-bold text-gray-500 mb-1">Tahun Pelajaran</label>
+                            <select id="tp-tahun" onchange="app.tpUbah()" class="border border-gray-300 rounded-lg px-3 py-2 text-sm bg-white font-semibold"></select>
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-bold text-gray-500 mb-1">Semester</label>
+                            <select id="tp-semester" onchange="app.tpUbah()" class="border border-gray-300 rounded-lg px-3 py-2 text-sm bg-white font-semibold"><option value="Ganjil">Ganjil</option><option value="Genap">Genap</option></select>
+                        </div>
+                        <button onclick="app.tpTambah()" class="bg-brand-blue text-white px-4 py-2 rounded-lg text-sm font-bold hover:bg-blue-800 transition"><i class="fa-solid fa-plus mr-1"></i> Tahun Pelajaran</button>
+                        <p id="tp-info" class="text-xs w-full sm:w-auto"></p>
+                    </div>
+                    <!-- Ringkasan hari ini -->
+                    <div class="bg-gradient-to-r from-brand-blue to-blue-600 text-white rounded-2xl p-5 mb-4 shadow-sm flex flex-wrap items-center justify-between gap-3">
+                        <div class="min-w-0">
+                            <p class="text-[11px] font-bold tracking-wider text-blue-200">RINGKASAN HARI INI</p>
+                            <p id="ha-sapa" class="text-xl font-bold mt-0.5">Selamat datang!</p>
+                            <p id="ha-next" class="text-sm text-blue-100 mt-1"></p>
+                            <p class="text-xs text-blue-200 mt-1"><i class="fa-solid fa-chalkboard-user mr-1"></i> Kelas hari ini: <b id="ha-kelas-hari">0</b></p>
+                        </div>
+                        <div class="bg-white/15 rounded-xl px-4 py-2 text-center">
+                            <p class="text-[10px] font-bold text-blue-100"><span class="inline-block w-1.5 h-1.5 rounded-full bg-green-300 mr-1"></span>LIVE · WIB</p>
+                            <p id="clock-wib" class="text-2xl font-bold font-mono">--:--:--</p>
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+                        <div class="lms-stat"><div class="flex items-start justify-between gap-2"><p class="text-xs font-semibold text-gray-500">Modul</p><span class="lms-stat-icon bg-blue-50 text-brand-blue" aria-hidden="true"><i class="fa-solid fa-book-open"></i></span></div><p id="ha-modul" class="text-3xl font-bold mt-1 text-gray-900">0</p><p id="ha-modul-sub" class="text-[11px] text-gray-400 mt-1 min-h-[1rem]"></p></div>
+                        <div class="lms-stat"><div class="flex items-start justify-between gap-2"><p class="text-xs font-semibold text-gray-500">Ujian dibuka</p><span class="lms-stat-icon bg-teal-50 text-teal-600" aria-hidden="true"><i class="fa-solid fa-clipboard-question"></i></span></div><p id="ha-kuis" class="text-3xl font-bold mt-1 text-gray-900">0</p><p class="text-[11px] text-gray-400 mt-1 min-h-[1rem]"></p></div>
+                        <div class="lms-stat"><div class="flex items-start justify-between gap-2"><p class="text-xs font-semibold text-gray-500">Siswa</p><span class="lms-stat-icon bg-indigo-50 text-indigo-600" aria-hidden="true"><i class="fa-solid fa-users"></i></span></div><p id="ha-siswa" class="text-3xl font-bold mt-1 text-gray-900">0</p><p id="ha-siswa-sub" class="text-[11px] text-gray-400 mt-1 min-h-[1rem]"></p></div>
+                        <div class="lms-stat"><div class="flex items-start justify-between gap-2"><p class="text-xs font-semibold text-gray-500">Pengumuman</p><span class="lms-stat-icon bg-amber-50 text-amber-600" aria-hidden="true"><i class="fa-solid fa-bullhorn"></i></span></div><p id="ha-ann" class="text-3xl font-bold mt-1 text-gray-900">0</p><p class="text-[11px] text-gray-400 mt-1 min-h-[1rem]"></p></div>
+                    </div>
+                    <!-- Pengingat jurnal belum terisi -->
+                    <div id="ha-pengingat-jurnal"></div>
+                    <!-- Linimasa Semester live di beranda guru -->
+                    <div id="ha-linimasa" class="mb-6"></div>
+                    <div class="grid grid-cols-1 xl:grid-cols-3 gap-6">
+                        <div class="xl:col-span-2 space-y-6">
+                            <div class="bg-white rounded-2xl shadow-sm border border-gray-200 p-5">
+                                <h2 class="font-bold text-gray-800 mb-3"><i class="fa-solid fa-bolt text-brand-orange mr-2"></i> Aksi cepat</h2>
+                                <div class="grid grid-cols-2 md:grid-cols-3 gap-2">
+                                    <button onclick="app.openAddCourseModal()" class="lms-quick"><i class="fa-solid fa-plus text-brand-blue"></i><p class="text-sm font-bold mt-1 text-gray-800">Tambah Modul</p></button>
+                                    <button onclick="app.goPage('kuis')" class="lms-quick"><i class="fa-solid fa-clipboard-question text-brand-blue"></i><p class="text-sm font-bold mt-1 text-gray-800">Ujian Online</p></button>
+                                    <button onclick="app.openManageStudentsModal()" class="lms-quick"><i class="fa-solid fa-users text-brand-blue"></i><p class="text-sm font-bold mt-1 text-gray-800">Kelola Siswa</p></button>
+                                    <button onclick="app.openReportsModal()" class="lms-quick"><i class="fa-solid fa-chart-column text-brand-blue"></i><p class="text-sm font-bold mt-1 text-gray-800">Rekap Tugas Modul</p></button>
+                                    <button onclick="app.openGradesModal()" class="lms-quick"><i class="fa-solid fa-table-list text-brand-blue"></i><p class="text-sm font-bold mt-1 text-gray-800">Buku Nilai</p></button>
+                                    <button onclick="app.openAnnouncementsModal()" class="lms-quick"><i class="fa-solid fa-bullhorn text-brand-blue"></i><p class="text-sm font-bold mt-1 text-gray-800">Kelola Pengumuman</p></button>
+                                    <button onclick="app.goPage('linimasa')" class="lms-quick"><i class="fa-solid fa-timeline text-brand-blue"></i><p class="text-sm font-bold mt-1 text-gray-800">Linimasa Semester</p></button>
+                                </div>
+                            </div>
+                            <div class="bg-white rounded-2xl shadow-sm border border-gray-200 p-5">
+                                <div class="flex items-center justify-between mb-3">
+                                    <h2 class="font-bold text-gray-800"><i class="fa-solid fa-book-open text-brand-blue mr-2"></i> Modul Anda</h2>
+                                    <button onclick="app.goPage('modul')" class="text-xs font-bold text-brand-blue hover:underline">Kelola</button>
+                                </div>
+                                <div id="ha-modul-list" class="space-y-2"></div>
+                            </div>
+                        </div>
+                        <div class="space-y-6">
+                            <div class="bg-white rounded-2xl shadow-sm border border-gray-200 p-5">
+                                <div class="flex items-center justify-between mb-3">
+                                    <h2 class="font-bold text-gray-800"><i class="fa-solid fa-calendar-day text-brand-orange mr-2"></i> Jadwal mengajar hari ini</h2>
+                                    <button onclick="app.goPage('jadwal')" class="text-xs font-bold text-brand-blue hover:underline">Kelola</button>
+                                </div>
+                                <div id="ha-jadwal" class="space-y-2"></div>
+                            </div>
+                            <div class="bg-white rounded-2xl shadow-sm border border-gray-200 p-5">
+                                <div class="flex items-center justify-between mb-3">
+                                    <h2 class="font-bold text-gray-800"><i class="fa-solid fa-square-check text-brand-green mr-2"></i> Presensi hari ini</h2>
+                                    <button onclick="app.goPage('presensi')" class="text-xs font-bold text-brand-blue hover:underline">Buka</button>
+                                </div>
+                                <div id="ha-presensi" class="space-y-2"></div>
+                            </div>
+                            <div class="flex items-center gap-3 bg-white rounded-xl border border-dashed border-gray-300 px-4 py-3"><i class="fa-solid fa-pen-to-square text-gray-400"></i><p class="text-xs text-gray-500"><b class="text-gray-700">Perlu dikoreksi</b> · segera hadir</p></div>
+                            <div class="bg-white rounded-2xl shadow-sm border border-gray-200 p-5">
+                                <h2 class="font-bold text-gray-800 mb-3"><i class="fa-solid fa-bullhorn text-yellow-500 mr-2"></i> Pengumuman</h2>
+                                <div id="ann-slot-admin"></div>
+                                <p id="home-ann-empty-admin" class="text-xs text-gray-400">Belum ada pengumuman.</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Slot pengumuman (elemen ini dipindah otomatis ke slot sesuai peran) -->
+            <div id="announcements-section" class="hidden space-y-2"></div>
+
+            <!-- HALAMAN: Linimasa Semester -->
+            <section id="page-linimasa" class="hidden lms-data-page">
+                <div class="mb-5 flex flex-wrap items-start justify-between gap-3">
+                    <div>
+                        <h1 class="text-2xl font-bold text-gray-900"><i class="fa-solid fa-timeline text-brand-blue mr-2"></i>Linimasa Pembelajaran</h1>
+                        <p class="text-sm text-gray-500 mt-1">Perjalanan belajar semester ini — pertemuan, materi, kehadiran, dan rangkuman.</p>
+                    </div>
+                    <div class="flex flex-wrap gap-2 items-end">
+                        <div id="lm-kelas-wrap">
+                            <label class="block text-[11px] font-bold text-gray-500 mb-1">Kelas</label>
+                            <select id="lm-kelas" onchange="app.renderLinimasa()" class="border border-gray-300 rounded-lg px-3 py-2 text-sm bg-white font-semibold"></select>
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-bold text-gray-500 mb-1">Mata Pelajaran</label>
+                            <select id="lm-mapel" onchange="app.renderLinimasa()" class="border border-gray-300 rounded-lg px-3 py-2 text-sm bg-white font-semibold"><option value="__semua">Semua mapel</option></select>
+                        </div>
+                    </div>
+                </div>
+                <div id="lm-container"></div>
+            </section>
+
+            <!-- HALAMAN: Modul -->
+            <section id="page-modul" class="hidden">
+                <div class="mb-4">
+                    <h1 class="text-2xl font-bold text-gray-900">Modul Pembelajaran</h1>
+                    <p class="text-sm text-gray-500">Pelajari konsep, tonton video, dan kerjakan latihan untuk menguji pemahamanmu.</p>
+                </div>
+                <div id="modul-tab-content">
+                    <div id="course-grid" class="max-w-3xl"></div>
+                </div>
+            </section>
+
+            <!-- HALAMAN: Ujian Online (halaman "kuis" lama diganti aplikasi Ujian Online) -->
+            <section id="page-kuis" class="hidden">
+                <div class="mb-4 flex items-start justify-between gap-3 flex-wrap">
+                    <div>
+                        <h1 class="text-2xl font-bold text-gray-900">Ujian Online</h1>
+                        <p class="text-sm text-gray-500">Ulangan dan asesmen dari guru. Setelah selesai, kembali ke sini lewat tombol di halaman ujian.</p>
+                    </div>
+                    <div class="flex gap-2 flex-wrap">
+                        <button onclick="Semi.buka()" class="text-xs font-bold text-indigo-700 border border-indigo-300 bg-indigo-50 rounded-lg px-3 py-2 hover:bg-indigo-100"><i class="fa-solid fa-wifi-slash mr-1"></i> Ujian Semi-offline</button>
+                        <button onclick="app.muatUjian(true)" class="text-xs font-bold text-gray-600 border border-gray-300 bg-white rounded-lg px-3 py-2 hover:bg-gray-50"><i class="fa-solid fa-rotate mr-1"></i> Muat ulang</button>
+                    </div>
+                </div>
+                <div id="kuis-tab-content" class="hidden">
+                    <div id="ujian-admin-panel" class="hidden mb-5"></div>
+                    <div id="ujian-status" class="text-sm text-gray-400 py-6 text-center"></div>
+                    <div id="ujian-grid" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-6"></div>
+                    <div id="quiz-grid" class="hidden"></div>
+                    <details id="ujian-bantuan" class="hidden mt-6 text-xs text-gray-600 bg-amber-50 border border-amber-200 rounded-xl p-4">
+                        <summary class="font-bold text-amber-800 cursor-pointer">Muncul pesan "Maaf, saat ini tidak dapat membuka file"?</summary>
+                        <div class="mt-3 space-y-2 leading-relaxed">
+                            <p>Itu terjadi bila HP login ke lebih dari satu akun Google. Coba salah satu cara ini:</p>
+                            <p>1. Tekan <b>Salin tautan</b> pada ujian, lalu buka menu &#8942; di Chrome &rarr; <b>Tab penyamaran baru</b> dan tempel tautannya.</p>
+                            <p>2. Atau keluar dari akun Google tambahan di HP, hanya sisakan satu akun.</p>
+                            <p>3. Atau buka lewat browser lain yang tidak login ke akun Google.</p>
+                            <p>NISN tetap terisi otomatis karena sudah ada di dalam tautan.</p>
+                        </div>
+                    </details>
+                </div>
+            </section>
+
+            <!-- HALAMAN: Pengumuman -->
+            <section id="page-pengumuman" class="hidden">
+                <div class="mb-4 flex items-start justify-between gap-3 flex-wrap">
+                    <div>
+                        <h1 class="text-2xl font-bold text-gray-900">Pengumuman</h1>
+                        <p class="text-sm text-gray-500">Informasi terbaru dari guru.</p>
+                    </div>
+                    <button id="btn-manage-ann" onclick="app.openAnnouncementsModal()" class="hidden bg-yellow-500 text-white px-4 py-2.5 rounded-xl font-bold text-sm hover:bg-yellow-600 transition items-center gap-2 shadow-sm"><i class="fa-solid fa-bullhorn"></i> Kelola Pengumuman</button>
+                </div>
+                <div id="announcements-all" class="space-y-3 max-w-3xl"></div>
+            </section>
+
+            <!-- HALAMAN: Jadwal -->
+            <section id="page-jadwal" class="hidden">
+                <div class="mb-4 flex items-start justify-between gap-3 flex-wrap">
+                    <div>
+                        <h1 class="text-2xl font-bold text-gray-900">Jadwal</h1>
+                        <p id="jad-sub" class="text-sm text-gray-500"></p>
+                    </div>
+                    <div id="jad-admin-btns" class="hidden flex gap-2 flex-wrap">
+                        <button onclick="app.jadwalPdf()" class="border border-red-300 text-red-600 bg-white px-3 py-2 rounded-xl text-sm font-bold hover:bg-red-50"><i class="fa-solid fa-file-pdf mr-1"></i> Unduh PDF</button>
+                        <button onclick="app.jadwalCetak()" class="border border-gray-300 text-gray-700 bg-white px-3 py-2 rounded-xl text-sm font-bold hover:bg-gray-50"><i class="fa-solid fa-print mr-1"></i> Cetak</button>
+                        <button onclick="app.jadBuka()" class="bg-brand-orange text-white px-4 py-2 rounded-xl text-sm font-bold hover:bg-orange-600 shadow-sm"><i class="fa-solid fa-plus mr-1"></i> Jadwal</button>
+                    </div>
+                </div>
+                <div id="jad-arsip" class="mb-3"></div>
+                <div class="bg-white border border-gray-200 rounded-2xl shadow-sm p-4">
+                    <div class="flex flex-wrap items-center gap-3 mb-4">
+                        <div id="jad-kelas-wrap" class="hidden"><select id="jad-kelas" onchange="app.renderJadwal()" class="border border-gray-300 rounded-lg px-3 py-2 text-sm bg-white"></select></div>
+                        <div class="inline-flex rounded-lg border border-gray-300 overflow-hidden">
+                            <button id="jad-v-minggu" onclick="app.jadView('minggu')" class="px-4 py-2 text-xs font-bold">Mingguan</button>
+                            <button id="jad-v-hari" onclick="app.jadView('hari')" class="px-4 py-2 text-xs font-bold border-l border-gray-300">Harian</button>
+                        </div>
+                        <div id="jad-hari-wrap" class="hidden"><select id="jad-hari" onchange="app.renderJadwal()" class="border border-gray-300 rounded-lg px-3 py-2 text-sm bg-white"></select></div>
+                    </div>
+                    <div id="jad-body" class="overflow-x-auto"></div>
+                </div>
+            </section>
+
+            <!-- HALAMAN: Presensi (guru) / Kehadiranku (siswa) -->
+            <section id="page-presensi" class="hidden">
+                <div class="mb-4">
+                    <h1 id="pres-title" class="text-2xl font-bold text-gray-900">Presensi</h1>
+                    <p id="pres-sub" class="text-sm text-gray-500"></p>
+                </div>
+                <div id="pres-arsip" class="mb-3"></div>
+
+                <div id="pres-admin" class="hidden max-w-4xl">
+                    <div class="flex flex-wrap items-center gap-3 mb-4">
+                        <select id="pres-kelas" onchange="app.presTab(app.state.presTab)" class="border border-gray-300 rounded-lg px-3 py-2 text-sm bg-white font-semibold"></select>
+                        <div class="flex flex-wrap gap-2">
+                            <button data-pt="harian" onclick="app.presTab('harian')">Absen Harian</button>
+                            <button data-pt="riwayat" onclick="app.presTab('riwayat')">Riwayat Sesi</button>
+                            <button data-pt="rekap" onclick="app.presTab('rekap')">Rekap</button>
+                        </div>
+                    </div>
+
+                    <div id="pres-p-harian" class="bg-white border border-gray-200 rounded-2xl shadow-sm p-4">
+                        <div class="grid grid-cols-1 gap-3">
+                            <div><label class="block text-xs font-bold text-gray-600 mb-1">Tanggal</label><input type="date" id="pres-tgl" onchange="app.presMuatForm()" class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm"></div>
+                        </div>
+                        <!-- Jenis & topik dipindah ke Jurnal Mengajar -->
+                        <input type="hidden" id="pres-jenis" value="Tatap muka">
+                        <input type="hidden" id="pres-topik" value="">
+                        <p id="pres-status-line" class="text-xs mt-3"></p>
+                        <div class="flex items-center justify-between gap-2 flex-wrap mt-4 mb-2">
+                            <h3 class="font-bold text-gray-800">Daftar Siswa <span id="pres-count" class="text-gray-400 font-medium"></span></h3>
+                            <div class="flex gap-2">
+                                <button onclick="app.presSemua('H')" class="px-3 py-1.5 rounded-lg bg-green-50 text-green-700 text-xs font-bold hover:bg-green-100">Semua Hadir</button>
+                                <button onclick="app.presSemua('')" class="px-3 py-1.5 rounded-lg bg-gray-100 text-gray-600 text-xs font-bold hover:bg-gray-200">Kosongkan</button>
+                            </div>
+                        </div>
+                        <div id="pres-sum" class="flex gap-2 flex-wrap text-xs mb-2"></div>
+                        <div id="pres-list" class="divide-y divide-gray-100"></div>
+                        <div class="flex gap-2 mt-4 pt-3 border-t border-gray-100">
+                            <button onclick="app.presSimpan()" class="flex-1 sm:flex-none bg-brand-blue text-white px-6 py-2.5 rounded-xl text-sm font-bold hover:bg-blue-800 transition"><i class="fa-solid fa-floppy-disk mr-1"></i> Simpan Absen</button>
+                            <button onclick="app.jurnalBuka(app.presKelasVal(), document.getElementById('pres-tgl').value)" class="px-4 py-2.5 rounded-xl border border-brand-blue text-brand-blue text-sm font-bold hover:bg-blue-50"><i class="fa-solid fa-book-bookmark mr-1"></i> Isi Jurnal</button>
+                            <button id="pres-hapus" onclick="app.presHapus()" class="hidden px-4 py-2.5 rounded-xl border border-red-200 text-red-600 text-sm font-bold hover:bg-red-50"><i class="fa-solid fa-trash mr-1"></i> Hapus Sesi</button>
+                        </div>
+                    </div>
+
+                    <div id="pres-p-riwayat" class="hidden space-y-2"><div id="riw-list" class="space-y-2"></div></div>
+
+                    <div id="pres-p-rekap" class="hidden bg-white border border-gray-200 rounded-2xl shadow-sm p-4">
+                        <div class="flex flex-wrap items-end gap-3 mb-3">
+                            <div><label class="block text-xs font-bold text-gray-600 mb-1">Periode</label><select id="rek-bulan" onchange="app.presRenderRekap()" class="border border-gray-300 rounded-lg px-3 py-2 text-sm bg-white"></select></div>
+                            <span id="rek-ringkas" class="text-xs text-gray-500 pb-2"></span>
+                            <div class="flex gap-2 ml-auto">
+                                <button onclick="app.presRekapExcel()" class="border border-green-600 text-green-700 bg-white px-3 py-2 rounded-lg text-sm font-bold hover:bg-green-50"><i class="fa-solid fa-file-excel mr-1"></i> Excel</button>
+                                <button onclick="app.presRekapCetak()" class="border border-gray-300 text-gray-700 bg-white px-3 py-2 rounded-lg text-sm font-bold hover:bg-gray-50"><i class="fa-solid fa-print mr-1"></i> Cetak</button>
+                            </div>
+                        </div>
+                        <div id="rek-tabel" class="overflow-x-auto"></div>
+                        <p class="text-[11px] text-gray-400 mt-3">H = Hadir, S = Sakit, I = Izin, A = Alpa. Persentase dihitung dari pertemuan yang tercatat untuk siswa itu.</p>
+                    </div>
+                </div>
+
+                <div id="pres-student" class="hidden max-w-3xl"><div id="pres-siswa-isi"></div></div>
+            </section>
+
+            <!-- HALAMAN: Jurnal Mengajar (khusus guru) -->
+            <section id="page-jurnal" class="hidden">
+                <div class="mb-4">
+                    <h1 class="text-2xl font-bold text-gray-900">Jurnal Mengajar</h1>
+                    <p class="text-sm text-gray-500">Catat setiap pertemuan, lalu rekap otomatis di akhir semester. <span id="jr-sub"></span></p>
+                </div>
+                <div id="jr-arsip" class="mb-3"></div>
+
+                <div class="max-w-4xl">
+                    <div class="flex flex-wrap gap-2 mb-4">
+                        <button data-jt="isi" onclick="app.jrTab('isi')">Isi Jurnal</button>
+                        <button data-jt="aktif" onclick="app.jrTab('aktif')">Keaktifan</button>
+                        <button data-jt="rekap" onclick="app.jrTab('rekap')">Riwayat &amp; Rekap</button>
+                    </div>
+
+                    <!-- Tab: isi jurnal -->
+                    <div id="jr-p-isi" class="bg-white border border-gray-200 rounded-2xl shadow-sm p-4">
+                        <div id="jr-ada" class="hidden"></div>
+                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                            <div><label class="block text-xs font-bold text-gray-600 mb-1">Kelas</label><select id="jr-kelas" onchange="app.jrGantiKelasTgl()" class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm bg-white font-semibold"></select></div>
+                            <div><label class="block text-xs font-bold text-gray-600 mb-1">Mata pelajaran</label><select id="jr-mapel" onchange="app.jrGantiMapel()" class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm bg-white"></select></div>
+                            <div><label class="block text-xs font-bold text-gray-600 mb-1">Tanggal</label><input type="date" id="jr-tgl" onchange="app.jrGantiKelasTgl()" class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm"></div>
+                        </div>
+                        <div id="jr-jadwal" class="flex flex-wrap items-center gap-1.5 mt-3"></div>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 mt-4">
+                            <div><label class="block text-xs font-bold text-gray-600 mb-1">Jam ke-</label><input type="text" id="jr-jam" oninput="app.jrJamOtomatis()" maxlength="20" placeholder="Contoh: 1-2" class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm"></div>
+                            <div><label class="block text-xs font-bold text-gray-600 mb-1">Jumlah JP</label><input type="number" id="jr-jp" min="0" max="12" class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm"></div>
+                            <div><label class="block text-xs font-bold text-gray-600 mb-1">Jenis pertemuan</label><select id="jr-jenis" class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm bg-white"></select></div>
+                        </div>
+
+                        <label class="flex items-center gap-2 mt-3 text-sm text-gray-700 cursor-pointer"><input type="checkbox" id="jr-batal" onchange="app.jrToggleBatal()" class="w-4 h-4"> Pertemuan <b>tidak terlaksana</b> (libur, rapat, dll.)</label>
+
+                        <div class="mt-3"><label class="block text-xs font-bold text-gray-600 mb-1">Materi / Topik</label>
+                            <textarea id="jr-materi" rows="2" maxlength="400" placeholder="Contoh: Limit fungsi aljabar bentuk 0/0" class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm"></textarea></div>
+
+                        <div class="mt-3"><label class="block text-xs font-bold text-gray-600 mb-1">Tujuan Pembelajaran (TP)</label>
+                            <textarea id="jr-tp" rows="2" maxlength="400" placeholder="Contoh: Peserta didik dapat menentukan nilai limit fungsi aljabar" class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm"></textarea></div>
+
+                        <div id="jr-blok-hadir" class="mt-4 rounded-xl border border-gray-200 bg-gray-50/60 p-3">
+                            <div class="flex flex-wrap items-center gap-3">
+                                <label class="text-xs font-bold text-gray-600">Jumlah hadir</label>
+                                <input type="number" id="jr-hadir" min="0" class="w-24 border border-gray-300 rounded-lg px-3 py-1.5 text-sm font-bold">
+                                <span class="text-sm text-gray-600">dari <b id="jr-total">0</b> siswa</span>
+                            </div>
+                            <p id="jr-hadir-info" class="text-xs mt-2"></p>
+                            <div id="jr-absen" class="mt-2 divide-y divide-gray-100"></div>
+                        </div>
+
+                        <div class="mt-3"><label class="block text-xs font-bold text-gray-600 mb-1">Catatan lain <span class="font-normal text-gray-400">(masuk ke kolom Keterangan)</span></label>
+                            <textarea id="jr-catatan" rows="2" maxlength="300" placeholder="Opsional. Jika pertemuan tidak terlaksana, tulis alasannya di sini." class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm"></textarea></div>
+
+                        <details class="mt-3">
+                            <summary class="text-xs font-bold text-gray-500 cursor-pointer select-none">Detail tambahan (opsional)</summary>
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mt-2">
+                                <div><label class="block text-xs font-bold text-gray-600 mb-1">Kegiatan / metode</label><textarea id="jr-kegiatan" rows="2" maxlength="300" class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm"></textarea></div>
+                                <div><label class="block text-xs font-bold text-gray-600 mb-1">Tindak lanjut</label><textarea id="jr-tindak" rows="2" maxlength="300" class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm"></textarea></div>
+                            </div>
+                            <p class="text-[11px] text-gray-400 mt-1">Tersimpan dan ikut di file Excel, tetapi tidak dicetak di tabel jurnal.</p>
+                        </details>
+
+                        <div class="flex gap-2 mt-4 pt-3 border-t border-gray-100">
+                            <button onclick="app.jrSimpan()" class="flex-1 sm:flex-none bg-brand-blue text-white px-6 py-2.5 rounded-xl text-sm font-bold hover:bg-blue-800 transition"><i class="fa-solid fa-floppy-disk mr-1"></i> <span id="jr-simpan-label">Simpan Jurnal</span></button>
+                            <button onclick="app.jrBatalUbah()" class="px-4 py-2.5 rounded-xl border border-gray-300 text-gray-600 text-sm font-bold hover:bg-gray-50">Form Baru</button>
+                        </div>
+                    </div>
+
+                    <!-- Tab: keaktifan -->
+                    <div id="jr-p-aktif" class="hidden bg-white border border-gray-200 rounded-2xl shadow-sm p-4">
+                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-3">
+                            <div><label class="block text-xs font-bold text-gray-600 mb-1">Kelas</label><select id="ak-kelas" onchange="app.akMuat()" class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm bg-white font-semibold"></select></div>
+                            <div><label class="block text-xs font-bold text-gray-600 mb-1">Mata pelajaran</label><select id="ak-mapel" onchange="app.akMuat()" class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm bg-white"></select></div>
+                            <div><label class="block text-xs font-bold text-gray-600 mb-1">Tanggal</label><input type="date" id="ak-tgl" onchange="app.akMuat()" class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm"></div>
+                        </div>
+                        <div id="ak-list"></div>
+                    </div>
+
+                    <!-- Tab: riwayat & rekap -->
+                    <div id="jr-p-rekap" class="hidden bg-white border border-gray-200 rounded-2xl shadow-sm p-4">
+                        <div class="flex flex-wrap items-end gap-3 mb-3">
+                            <div><label class="block text-xs font-bold text-gray-600 mb-1">Kelas</label><select id="jr-rk" onchange="app.jrRenderRekap()" class="border border-gray-300 rounded-lg px-3 py-2 text-sm bg-white"></select></div>
+                            <div><label class="block text-xs font-bold text-gray-600 mb-1">Mata pelajaran</label><select id="jr-rm" onchange="app.jrRenderRekap()" class="border border-gray-300 rounded-lg px-3 py-2 text-sm bg-white"></select></div>
+                            <div class="flex gap-2 ml-auto">
+                                <button onclick="app.jrExcel()" class="border border-green-600 text-green-700 bg-white px-3 py-2 rounded-lg text-sm font-bold hover:bg-green-50"><i class="fa-solid fa-file-excel mr-1"></i> Excel</button>
+                                <button onclick="app.jrCetak()" class="border border-gray-300 text-gray-700 bg-white px-3 py-2 rounded-lg text-sm font-bold hover:bg-gray-50"><i class="fa-solid fa-print mr-1"></i> Cetak</button>
+                            </div>
+                        </div>
+                        <div id="jr-kartu" class="grid grid-cols-2 md:grid-cols-4 gap-3 mb-3"></div>
+                        <div id="jr-ringkas" class="overflow-x-auto mb-4"></div>
+                        <div id="jr-tabel" class="overflow-x-auto"></div>
+                        <p class="text-[11px] text-gray-400 mt-3">Rekap mengikuti semester yang sedang dipilih di Beranda. Kolom Hadir = jumlah hadir/jumlah siswa.</p>
+                    </div>
+                </div>
+            </section>
+    <section id="page-editor-modul" class="hidden lms-data-page" aria-labelledby="modal-title-text">
+        <div class="w-full min-w-0">
+            <div class="flex justify-between items-center p-5 border-b border-gray-100 flex-shrink-0">
+                <h1 class="text-2xl font-bold text-gray-800" id="modal-title-text"><i class="fa-solid fa-plus-circle text-brand-orange mr-2"></i> Tambah Modul Baru</h1>
+                <button onclick="app.goPage('modul')" class="text-gray-400 hover:text-red-500 transition"><i class="fa-solid fa-times text-xl"></i></button>
+            </div>
+            
+            <div class="p-4 sm:p-5">
+                <form id="course-form" class="space-y-4">
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-1">Judul Bab/Materi <span class="text-red-500">*</span></label>
+                            <input type="text" id="f-title" required class="w-full border border-gray-300 rounded-md p-2 focus:outline-none focus:ring-2 focus:ring-brand-blue" placeholder="Contoh: Matriks Dasar">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-1">Kategori <span class="text-red-500">*</span></label>
+                            <input type="text" id="f-category" required class="w-full border border-gray-300 rounded-md p-2 focus:outline-none focus:ring-2 focus:ring-brand-blue" placeholder="Contoh: Matematika Wajib Kelas XI">
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-1">Tipe</label>
+                            <select id="f-type" class="w-full border border-gray-300 rounded-md p-2 focus:outline-none focus:ring-2 focus:ring-brand-blue">
+                                <option>Wajib</option>
+                                <option>Peminatan</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-1">Durasi/Estimasi Waktu</label>
+                            <input type="text" id="f-duration" class="w-full border border-gray-300 rounded-md p-2 focus:outline-none focus:ring-2 focus:ring-brand-blue" placeholder="Contoh: 2 Jam, 45 Menit">
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Waktu Mulai Umum (Opsional)</label>
+                        <input type="datetime-local" id="f-start" class="w-full border border-gray-300 rounded-md p-2 focus:outline-none focus:ring-2 focus:ring-brand-blue">
+                        <p class="text-[10px] text-gray-500 mt-1">Sebelum waktu ini siswa melihat modul tetapi belum bisa membukanya. Jam dibaca sebagai WIB. Kosongkan jika modul langsung terbuka.</p>
+                    </div>
+
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Tenggat Waktu Umum - Tanggal &amp; Jam (Opsional)</label>
+                        <input type="datetime-local" id="f-deadline" class="w-full border border-gray-300 rounded-md p-2 focus:outline-none focus:ring-2 focus:ring-brand-blue">
+                        <p class="text-[10px] text-gray-500 mt-1">Jam dibaca sebagai WIB. Modul ditutup tepat pada jam ini (bukan otomatis pukul 24.00). Kosongkan jika modul ini tidak punya batas waktu pengerjaan.</p>
+                        <div class="mt-2 bg-amber-50 border border-amber-200 rounded-md p-2">
+                            <p class="text-xs font-bold text-amber-900"><i class="fa-solid fa-calendar-check mr-1"></i> Jadwal per kelas: waktu mulai &amp; tenggat (opsional)</p>
+                            <p class="text-[10px] text-gray-600 mb-1.5 leading-tight">Isi jadwal berbeda untuk tiap kelas. Kolom yang dikosongkan memakai pengaturan umum di atas. Tenggat per kelas berlaku juga untuk kunci otomatis.</p>
+                            <div id="f-class-deadlines" class="space-y-1"></div>
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">URL Gambar Thumbnail (Opsional)</label>
+                        <input type="url" id="f-image" class="w-full border border-gray-300 rounded-md p-2 focus:outline-none focus:ring-2 focus:ring-brand-blue" placeholder="https://contoh.com/gambar.jpg">
+                        <p class="text-[10px] text-gray-500 mt-1">Kosongkan untuk gambar otomatis.</p>
+                    </div>
+                    <div>
+                        <div class="bg-blue-50 border border-blue-200 rounded-md p-2 mb-3">
+                            <p class="text-xs font-bold text-blue-900 mb-1"><i class="fa-solid fa-film mr-1"></i> Video Pembelajaran (setiap video = 1 checkpoint)</p>
+                            <div id="f-video-tabs" class="flex flex-wrap gap-1"></div>
+                            <p class="text-[10px] text-gray-600 mt-1">Urutan checkpoint siswa: Panduan, Video 1, Video 2, ..., Latihan, Review. Klik tab untuk mengisi tiap video.</p>
+                        </div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Judul Video <span id="f-video-no">1</span> (opsional)</label>
+                        <input type="text" id="f-video-title" class="w-full border border-gray-300 rounded-md p-2 mb-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-blue" placeholder="Contoh: Pengertian Matriks">
+                        <label class="block text-sm font-medium text-gray-700 mb-1">URL Video YouTube <span class="text-red-500">*</span></label>
+                        <input type="url" id="f-video" required class="w-full border border-gray-300 rounded-md p-2 focus:outline-none focus:ring-2 focus:ring-brand-blue" placeholder="https://www.youtube.com/watch?v=... atau https://edpuzzle.com/media/...">
+                        <p class="text-[10px] text-gray-500 mt-1">Mendukung YouTube dan Edpuzzle (link /media/ otomatis diubah ke link embed).</p>
+                        <div class="grid grid-cols-2 gap-2 mt-3">
+                            <div>
+                                <label class="block text-xs font-medium text-gray-700 mb-1"><i class="fa-solid fa-scissors mr-1"></i> Mulai dari (menit:detik)</label>
+                                <input type="text" id="f-video-start" class="w-full border border-gray-300 rounded-md p-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-blue" placeholder="Kosong = dari awal. Contoh: 1:30">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-medium text-gray-700 mb-1">Berhenti di (menit:detik)</label>
+                                <input type="text" id="f-video-end" class="w-full border border-gray-300 rounded-md p-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-blue" placeholder="Kosong = sampai akhir. Contoh: 8:45">
+                            </div>
+                        </div>
+                        <p class="text-[10px] text-gray-500 mt-1">Siswa hanya melihat bagian ini. Waktu soal interaktif memakai waktu asli video (sama dengan penanda waktu di YouTube) dan harus berada di dalam rentang ini. Pemotongan hanya untuk link YouTube.</p>
+                    </div>
+
+                    <div class="bg-green-50 border border-green-200 p-3 rounded-md">
+                        <p class="text-sm font-bold text-green-800 mb-1"><i class="fa-solid fa-circle-question mr-1"></i> Soal Interaktif di Dalam Video (khusus YouTube)</p>
+                        <p class="text-[10px] text-gray-600 mb-2">Video berhenti otomatis di menit yang Anda tentukan, siswa tidak bisa skip/tarik maju, dan jawaban salah = video diulang. Kosongkan jika tidak dipakai.</p>
+                        <div class="mb-2">
+                            <label class="text-xs font-medium text-gray-700">Jika siswa salah menjawab:</label>
+                            <select id="f-vq-mode" class="border border-gray-300 rounded-md p-1 text-xs ml-1">
+                                <option value="start">Ulang video dari awal</option>
+                                <option value="segment">Ulang dari soal sebelumnya</option>
+                            </select>
+                        </div>
+                        <div id="f-vq-list" class="space-y-3"></div>
+                        <button type="button" onclick="app.addVQ()" class="mt-2 text-xs bg-brand-green text-white px-3 py-1.5 rounded-md font-bold"><i class="fa-solid fa-plus mr-1"></i> Tambah Soal</button>
+                    </div>
+                    
+                    <div class="bg-orange-50 border border-orange-100 p-3 rounded-md mt-2">
+                        <label class="flex items-start gap-2 cursor-pointer">
+                            <input type="checkbox" id="f-require-summary" class="mt-1 w-4 h-4 text-brand-orange rounded focus:ring-brand-orange border-gray-300">
+                            <div>
+                                <span class="text-sm font-bold text-gray-800">Wajibkan Upload Rangkuman Video</span>
+                                <p class="text-[10px] text-gray-600 leading-tight mt-0.5">Jika dicentang, siswa harus mengupload foto catatan mereka di Checkpoint 2 sebelum bisa lanjut.</p>
+                            </div>
+                        </label>
+                    </div>
+
+                    <div class="bg-gray-100 border border-gray-300 p-3 rounded-md mt-2">
+                        <label class="flex items-start gap-2 cursor-pointer">
+                            <input type="checkbox" id="f-locked" class="mt-1 w-4 h-4 rounded border-gray-300">
+                            <div>
+                                <span class="text-sm font-bold text-gray-800"><i class="fa-solid fa-lock mr-1"></i> Kunci modul (sembunyikan dari siswa)</span>
+                                <p class="text-[10px] text-gray-600 leading-tight mt-0.5">Modul tidak muncul di dashboard siswa mana pun, tetapi tidak dihapus. Hilangkan centang saat siap dibuka untuk siswa yang Anda pilih.</p>
+                            </div>
+                        </label>
+                        <label class="flex items-start gap-2 cursor-pointer mt-2 pt-2 border-t border-gray-300">
+                            <input type="checkbox" id="f-review-locked" class="mt-1 w-4 h-4 rounded border-gray-300">
+                            <div>
+                                <span class="text-sm font-bold text-gray-800"><i class="fa-solid fa-eye mr-1"></i> Siswa yang sudah tuntas tetap bisa meninjau</span>
+                                <p class="text-[10px] text-gray-600 leading-tight mt-0.5">Saat modul terkunci (manual atau karena deadline), siswa yang sudah tuntas masih melihat modul ini dengan mode hanya-baca. Siswa yang belum tuntas tetap tidak bisa membukanya.</p>
+                            </div>
+                        </label>
+                        <label class="flex items-start gap-2 cursor-pointer mt-2 pt-2 border-t border-gray-300">
+                            <input type="checkbox" id="f-auto-lock" class="mt-1 w-4 h-4 rounded border-gray-300">
+                            <div>
+                                <span class="text-sm font-bold text-gray-800"><i class="fa-solid fa-clock mr-1"></i> Kunci otomatis setelah deadline lewat</span>
+                                <p class="text-[10px] text-gray-600 leading-tight mt-0.5">Wajib mengisi tenggat umum atau tenggat per kelas. Modul otomatis terkunci tepat pada tanggal &amp; jam tenggat kelas itu (WIB). Mengubah tenggat ke waktu yang lebih akhir membukanya lagi.</p>
+                            </div>
+                        </label>
+                    </div>
+
+                    <div class="bg-sky-50 border border-sky-200 p-3 rounded-md mt-2">
+                        <p class="text-sm font-bold text-sky-900 mb-2"><i class="fa-solid fa-upload mr-1"></i> Jenis Unggahan Siswa</p>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            <div>
+                                <label class="block text-xs font-medium text-gray-700 mb-1">Unggah Rangkuman Video</label>
+                                <select id="f-upload-summary" class="w-full border border-gray-300 rounded-md p-2 text-sm">
+                                    <option value="file">Pilih file dari komputer / HP</option>
+                                    <option value="camera">Wajib foto langsung dari kamera</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-xs font-medium text-gray-700 mb-1">Unggah Tugas (Checkpoint 3)</label>
+                                <select id="f-upload-task" class="w-full border border-gray-300 rounded-md p-2 text-sm">
+                                    <option value="file">Pilih file dari komputer / HP</option>
+                                    <option value="camera">Wajib foto langsung dari kamera</option>
+                                </select>
+                            </div>
+                        </div>
+                        <p class="text-[10px] text-gray-600 mt-1">Mode kamera: siswa tidak bisa memilih dari galeri/file, hanya foto yang diambil saat itu juga.</p>
+                    </div>
+
+                    <div class="bg-purple-50 border border-purple-100 p-4 rounded-lg mt-2">
+                        <label class="block text-sm font-bold text-purple-800 mb-2"><i class="fa-solid fa-user-group mr-1"></i> Tampilkan Modul Untuk</label>
+                        <div class="flex gap-4 mb-3">
+                            <label class="flex items-center gap-2 text-sm cursor-pointer">
+                                <input type="radio" name="f-visibility-mode" value="all" id="f-visibility-all" checked onchange="app.toggleVisibilityMode()">
+                                Semua Siswa
+                            </label>
+                            <label class="flex items-center gap-2 text-sm cursor-pointer">
+                                <input type="radio" name="f-visibility-mode" value="selected" id="f-visibility-selected" onchange="app.toggleVisibilityMode()">
+                                Siswa Tertentu
+                            </label>
+                        </div>
+                        <div id="f-student-target-wrapper" class="hidden">
+                            <div class="bg-white border border-purple-200 rounded-md p-2 mb-2">
+                                <label class="block text-xs font-bold text-purple-800 mb-1"><i class="fa-solid fa-copy mr-1"></i> Salin pilihan siswa dari modul/kuis lain</label>
+                                <select id="f-copy-from" class="w-full border border-gray-300 rounded-md p-1.5 text-sm mb-1.5"></select>
+                                <div class="flex gap-2">
+                                    <button type="button" onclick="app.copyTargetsFrom('replace')" class="flex-1 text-xs font-bold bg-purple-600 text-white rounded-md py-1.5 hover:bg-purple-700">Salin (ganti pilihan sekarang)</button>
+                                    <button type="button" onclick="app.copyTargetsFrom('add')" class="flex-1 text-xs font-bold border border-purple-400 text-purple-700 rounded-md py-1.5 hover:bg-purple-50">Tambahkan ke pilihan</button>
+                                </div>
+                            </div>
+                            <input type="text" id="f-student-search" placeholder="Cari nama atau kelas siswa..." class="w-full border border-gray-300 rounded-md p-2 text-sm mb-2 focus:outline-none focus:ring-2 focus:ring-brand-blue" oninput="app.renderStudentTargetOptions()">
+                            <div class="flex items-center justify-between gap-2 mb-2">
+                                <span id="f-target-count" class="text-xs font-bold text-purple-800">0 siswa dipilih</span>
+                                <span class="flex gap-2">
+                                    <button type="button" onclick="app.selectAllTargets()" class="text-xs font-bold border border-purple-400 text-purple-700 rounded-md px-2 py-1 hover:bg-purple-50">Pilih Semua Siswa</button>
+                                    <button type="button" onclick="app.clearAllTargets()" class="text-xs font-bold border border-red-300 text-red-600 rounded-md px-2 py-1 hover:bg-red-50"><i class="fa-solid fa-eraser mr-1"></i> Hapus Semua Pilihan</button>
+                                </span>
+                            </div>
+                            <div id="f-student-target-list" class="max-h-48 overflow-y-auto border border-purple-200 rounded-md bg-white p-2 space-y-1 text-sm">
+                                <!-- Diisi oleh JavaScript -->
+                            </div>
+                            <p class="text-[10px] text-gray-500 mt-1">Centang siswa yang boleh melihat modul ini. Siswa lain tidak akan melihat modul ini muncul di daftar mereka.</p>
+                        </div>
+                    </div>
+
+                    <hr class="my-4">
+
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Panduan Pembelajaran (Checkpoint 1) <span class="text-red-500">*</span></label>
+                        <textarea id="f-guide" rows="3" required class="w-full border border-gray-300 rounded-md p-2 focus:outline-none focus:ring-2 focus:ring-brand-blue" placeholder="Tulis instruksi awal atau tujuan pembelajaran di sini..."></textarea>
+                    </div>
+
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Link GeoGebra/Desmos (Opsional)</label>
+                        <input type="url" id="f-interactive-url" class="w-full border border-gray-300 rounded-md p-2 focus:outline-none focus:ring-2 focus:ring-brand-blue" placeholder="https://www.geogebra.org/m/xxxxxx atau https://www.desmos.com/calculator/xxxxxx">
+                        <p class="text-[10px] text-gray-500 mt-1">Tempel link "Share" dari GeoGebra atau Desmos. Akan ditampilkan sebagai applet interaktif di Checkpoint 1.</p>
+                    </div>
+
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Instruksi Tugas/Latihan (Checkpoint 3) <span class="text-red-500">*</span></label>
+                        <textarea id="f-exercise" rows="2" required class="w-full border border-gray-300 rounded-md p-2 focus:outline-none focus:ring-2 focus:ring-brand-blue" placeholder="Contoh: Kerjakan soal di bawah ini atau LKS Hal 10."></textarea>
+                    </div>
+
+                    <div class="bg-blue-50 border border-blue-100 p-4 rounded-lg">
+                        <label class="block text-sm font-bold text-brand-blue mb-1"><i class="fa-solid fa-paperclip mr-1"></i> Lampiran Tugas (Opsional)</label>
+                        <p class="text-xs text-gray-600 mb-3">Pilih PDF, PNG atau JPG (maksimal 2 MB) untuk ditampilkan kepada siswa di Checkpoint 3.</p>
+                        
+                        <input type="file" id="f-attachment" accept=".pdf, image/png, image/jpeg, image/jpg" onchange="app.handleAdminFileUpload(event)" class="hidden">
+                        
+                        <div class="flex items-center gap-3">
+                            <button type="button" onclick="document.getElementById('f-attachment').click()" class="bg-white border border-gray-300 text-gray-700 px-4 py-2 rounded-md text-sm font-semibold shadow-sm hover:bg-gray-50 transition">
+                                Pilih File
+                            </button>
+                            <span id="f-attachment-name" class="text-sm text-gray-600 font-medium truncate max-w-[200px]">Belum ada file</span>
+                            <button type="button" id="btn-remove-attachment" onclick="app.removeAdminAttachment()" class="text-red-500 hover:bg-red-50 p-1.5 rounded-full hidden transition" title="Hapus Lampiran">
+                                <i class="fa-solid fa-times"></i>
+                            </button>
+                        </div>
+                    </div>
+
+                </form>
+            </div>
+            <div class="p-5 border-t border-gray-100 bg-gray-50 flex justify-end gap-3 flex-shrink-0">
+                <button type="button" onclick="app.goPage('modul')" class="px-4 py-2 bg-white border border-gray-300 rounded-md text-gray-700 font-medium hover:bg-gray-50 transition">Batal</button>
+                <button type="button" onclick="app.saveCourse()" id="btn-save-course" class="px-4 py-2 bg-brand-blue text-white rounded-md font-bold hover:bg-blue-800 transition">
+                    <i class="fa-solid fa-save mr-2"></i> Simpan Modul
+                </button>
+            </div>
+        </div>
+    </section>
+
+    <!-- HALAMAN: Kelola Siswa -->
+    <section id="page-siswa" class="hidden lms-data-page" aria-labelledby="title-siswa">
+        <div class="w-full min-w-0">
+            <div class="flex flex-wrap gap-3 justify-between items-center p-5 border-b border-gray-100">
+                <h1 id="title-siswa" class="text-2xl font-bold text-gray-900"><i class="fa-solid fa-users text-brand-blue mr-2"></i> Kelola Akun Siswa</h1>
+            </div>
+            
+            <details class="p-5 border-b border-gray-100 bg-gray-50 flex-shrink-0">
+                <summary class="cursor-pointer text-sm font-bold text-gray-700 select-none"><i class="fa-solid fa-user-plus text-brand-green mr-2"></i> Tambah siswa, impor Excel, dan hapus massal</summary>
+                <form id="form-add-student" onsubmit="event.preventDefault(); app.addStudent();" class="flex gap-3 items-end flex-wrap mt-4">
+                    <div class="flex-1 min-w-[150px]">
+                        <label class="block text-xs font-medium text-gray-700 mb-1">NISN (Username)</label>
+                        <input type="text" id="s-nisn" required class="w-full border border-gray-300 rounded-md p-2 text-sm">
+                    </div>
+                    <div class="flex-1 min-w-[150px]">
+                        <label class="block text-xs font-medium text-gray-700 mb-1">Nama Lengkap</label>
+                        <input type="text" id="s-nama" required class="w-full border border-gray-300 rounded-md p-2 text-sm">
+                    </div>
+                    <div class="w-[100px]">
+                        <label class="block text-xs font-medium text-gray-700 mb-1">Kelas</label>
+                        <input type="text" id="s-kelas" required class="w-full border border-gray-300 rounded-md p-2 text-sm">
+                    </div>
+                    <button type="submit" class="bg-brand-green text-white px-4 py-2 rounded-md text-sm font-bold hover:bg-green-700 transition">
+                        <i class="fa-solid fa-plus mr-1"></i> Tambah
+                    </button>
+                </form>
+                <p class="text-[10px] text-gray-500 mt-2">*Password default untuk siswa baru adalah: <strong>123456</strong></p>
+
+                <hr class="my-4 border-gray-200">
+                <div class="bg-blue-50 border border-blue-100 rounded-lg p-4 flex flex-col md:flex-row items-center justify-between gap-4">
+                    <div>
+                        <h4 class="text-sm font-bold text-brand-blue mb-1"><i class="fa-solid fa-file-excel mr-1"></i> Upload Data Massal (Excel)</h4>
+                        <p class="text-xs text-gray-600">Format tabel: <strong>Kolom A (NISN), Kolom B (Nama Lengkap), Kolom C (Kelas)</strong>. Baris pertama akan diabaikan. NISN yang sudah terdaftar akan diperbarui nama/kelasnya (bukan dilewati) - cocok dipakai ulang tiap tahun ajaran untuk update kelas tanpa kehilangan riwayat nilai.</p>
+                    </div>
+                    <div class="flex items-center gap-2 flex-shrink-0">
+                        <input type="file" id="excel-upload" accept=".xlsx, .xls, .csv" class="hidden" onchange="app.processExcel(event)">
+                        <button type="button" onclick="document.getElementById('excel-upload').click()" class="bg-white border border-brand-blue text-brand-blue hover:bg-brand-blue hover:text-white transition px-4 py-2 rounded-md text-sm font-semibold shadow-sm flex items-center gap-2">
+                            <i class="fa-solid fa-upload"></i> Pilih File
+                        </button>
+                    </div>
+                </div>
+
+                <hr class="my-4 border-gray-200">
+                <div class="bg-red-50 border border-red-100 rounded-lg p-4 flex flex-col md:flex-row items-center justify-between gap-4">
+                    <div>
+                        <h4 class="text-sm font-bold text-red-600 mb-1"><i class="fa-solid fa-trash mr-1"></i> Hapus Massal per Kelas</h4>
+                        <p class="text-xs text-gray-600">Untuk siswa yang sudah lulus/keluar sekolah. Menghapus akun sekaligus seluruh riwayat nilai & file mereka secara permanen.</p>
+                    </div>
+                    <div class="flex items-center gap-2 flex-shrink-0">
+                        <select id="bulk-delete-kelas-select" class="border border-gray-300 rounded-md p-2 text-sm bg-white">
+                            <option value="">-- Pilih Kelas --</option>
+                        </select>
+                        <button type="button" onclick="app.confirmBulkDeleteByClass()" class="bg-red-500 text-white px-4 py-2 rounded-md text-sm font-semibold shadow-sm hover:bg-red-600 transition flex items-center gap-2">
+                            <i class="fa-solid fa-trash"></i> Hapus Kelas Ini
+                        </button>
+                    </div>
+                </div>
+            </details>
+
+            <div class="px-5 pt-4 pb-3 border-b border-gray-100 flex-shrink-0 space-y-3">
+                <div class="flex flex-wrap gap-2 items-center">
+                    <div class="relative flex-1 min-w-[160px]">
+                        <input type="text" id="stu-q" oninput="app.stuFilter()" placeholder="Cari nama atau NISN..." class="w-full border border-gray-300 rounded-md pl-8 pr-2 py-2 text-sm">
+                        <i class="fa-solid fa-search absolute left-2.5 top-3 text-gray-400 text-xs"></i>
+                    </div>
+                    <select id="stu-f-kelas" onchange="app.stuFilter()" class="border border-gray-300 rounded-md p-2 text-sm bg-white"><option value="">Semua kelas</option></select>
+                    <select id="stu-urut" onchange="app.stuFilter()" class="border border-gray-300 rounded-md p-2 text-sm bg-white"><option value="nama">Urutkan A-Z</option><option value="kelas">Urutkan per kelas</option></select>
+                    <button onclick="app.stuExcel()" class="border border-green-600 text-green-700 bg-white px-3 py-2 rounded-md text-sm font-bold hover:bg-green-50"><i class="fa-solid fa-file-excel mr-1"></i> Excel</button>
+                </div>
+                <p id="stu-info" class="text-xs text-gray-500"></p>
+                <div id="stu-bulk" class="hidden flex flex-wrap items-center gap-2 bg-blue-50 border border-blue-200 rounded-lg p-2">
+                    <span id="stu-bulk-n" class="text-xs font-bold text-brand-blue"></span>
+                    <input type="text" id="stu-kelas-baru" placeholder="Kelas baru" class="border border-gray-300 rounded-md px-2 py-1.5 text-sm w-32">
+                    <button onclick="app.stuPindahKelas()" class="bg-brand-blue text-white px-3 py-1.5 rounded-md text-xs font-bold hover:bg-blue-800">Pindahkan ke kelas ini</button>
+                    <button onclick="app.stuBatalPilih()" class="px-3 py-1.5 rounded-md text-xs font-bold text-gray-600 hover:bg-white">Batal pilih</button>
+                </div>
+            </div>
+
+            <div class="p-5 min-w-0">
+                <div class="lms-table-scroll" role="region" aria-label="Daftar siswa" tabindex="0"><table class="w-full min-w-[560px] text-sm text-left">
+                    <thead class="text-xs text-gray-700 uppercase bg-gray-100">
+                        <tr>
+                            <th class="px-3 py-2 w-8 rounded-tl-md"><input type="checkbox" id="stu-all" onchange="app.stuPilihSemua(this.checked)" class="w-4 h-4" title="Pilih semua yang tampil"></th>
+                            <th class="px-3 py-2">NISN</th>
+                            <th class="px-3 py-2">Nama</th>
+                            <th class="px-3 py-2">Kelas</th>
+                            <th class="px-3 py-2 text-center rounded-tr-md">Aksi</th>
+                        </tr>
+                    </thead>
+                    <tbody id="student-list" class="divide-y divide-gray-200">
+                        <!-- Diisi JS -->
+                    </tbody>
+                </table></div>
+            </div>
+        </div>
+    </section>
+
+
+    <!-- HALAMAN: Rekap Tugas Modul -->
+    <section id="page-rekap" class="hidden lms-data-page" aria-labelledby="title-rekap">
+        <div class="w-full min-w-0">
+            <div class="flex flex-wrap gap-3 justify-between items-center p-5 border-b border-gray-100 flex-shrink-0">
+                <h1 id="title-rekap" class="text-2xl font-bold text-gray-900"><i class="fa-solid fa-chart-column text-teal-600 mr-2"></i> Rekap Tugas Modul</h1>
+                <div class="flex items-center gap-4">
+                    <button onclick="app.openGradeArchiveModal()" class="text-xs font-semibold text-gray-500 hover:text-brand-blue underline"><i class="fa-solid fa-box-archive mr-1"></i> Arsip Modul Terhapus</button>
+                    </div>
+            </div>
+
+            <div class="p-5 border-b border-gray-100 bg-gray-50 flex-shrink-0 flex flex-col md:flex-row gap-3 md:items-end md:justify-between">
+                <div class="flex-grow">
+                    <label class="block text-xs font-medium text-gray-700 mb-1">Pilih Modul</label>
+                    <select id="report-course-select" class="w-full md:max-w-sm border border-gray-300 rounded-md p-2 text-sm bg-white" onchange="app.renderReportTable()">
+                        <!-- Diisi JS -->
+                    </select>
+                </div>
+                <button onclick="app.exportReportToExcel()" class="bg-brand-green text-white px-4 py-2 rounded-md text-sm font-bold hover:bg-green-700 transition flex items-center gap-2 justify-center flex-shrink-0">
+                    <i class="fa-solid fa-file-excel"></i> Unduh Excel
+                </button>
+            </div>
+
+            <div class="p-5 min-w-0">
+                <div id="report-summary-line" class="text-sm text-gray-600 mb-3 font-medium"></div>
+                <div class="lms-table-scroll" role="region" aria-label="Rekap tugas siswa" tabindex="0">
+                    <table class="w-full min-w-[640px] text-sm text-left">
+                        <thead class="text-xs text-gray-700 uppercase bg-gray-100">
+                            <tr>
+                                <th class="px-3 py-2 rounded-tl-md">Nama</th>
+                                <th class="px-3 py-2">Kelas</th>
+                                <th class="px-3 py-2 text-center">Rangkuman</th>
+                                <th class="px-3 py-2 text-center">Tugas</th>
+                                <th class="px-3 py-2 text-center rounded-tr-md">Status</th>
+                            </tr>
+                        </thead>
+                        <tbody id="report-table-body" class="divide-y divide-gray-200">
+                            <!-- Diisi JS -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </section>
+
+
+    <!-- HALAMAN: Rekap Nilai (input manual, tempel dari Excel) -->
+    <section id="page-nilai" class="hidden lms-data-page" aria-labelledby="title-nilai">
+        <div class="w-full min-w-0">
+            <div class="flex flex-wrap gap-3 justify-between items-center p-4 border-b border-gray-100 flex-shrink-0">
+                <h1 id="title-nilai" class="text-2xl font-bold text-gray-900"><i class="fa-solid fa-table-list text-brand-green mr-2"></i> Buku Nilai <span id="grades-period" class="text-xs font-bold px-2 py-1 rounded-full ml-2 bg-blue-50 text-brand-blue"></span></h1>
+            </div>
+            <div id="grades-toolbar" class="lms-sticky-toolbar p-4 border-b border-gray-200 bg-gray-50 flex-shrink-0 flex flex-col lg:flex-row gap-3 lg:items-end lg:justify-between">
+                <div class="grid grid-cols-2 lg:flex gap-2">
+                <div>
+                    <label class="block text-xs font-medium text-gray-700 mb-1">Pilih Kelas</label>
+                    <select id="grades-class-select" class="w-full lg:w-56 border border-gray-300 rounded-md p-2 text-sm bg-white" onchange="app.onGradesClassChange()"></select>
+                </div>
+                <div>
+                    <label for="grades-mapel-select" class="block text-xs font-medium text-gray-700 mb-1">Mata Pelajaran</label>
+                    <select id="grades-mapel-select" class="w-full lg:w-64 border border-gray-300 rounded-md p-2 text-sm bg-white" onchange="app.onGradesMapelChange()"></select>
+                </div>
+                </div>
+                <div class="flex flex-wrap gap-2 items-center">
+                    <span id="grades-dirty" class="text-xs font-bold text-orange-600 hidden"><i class="fa-solid fa-circle-exclamation mr-1"></i> Belum disimpan</span>
+                    <button onclick="app.addGradeColumn()" class="border border-gray-300 bg-white text-gray-700 px-3 py-2 rounded-md text-sm font-bold hover:bg-gray-100 flex items-center gap-2"><i class="fa-solid fa-plus"></i> Penilaian</button>
+                    <button onclick="app.openTarikUjian()" class="border border-purple-500 text-purple-700 bg-white px-3 py-2 rounded-md text-sm font-bold hover:bg-purple-50 flex items-center gap-2"><i class="fa-solid fa-cloud-arrow-down"></i> Tarik dari Ujian Online</button>
+                    <button onclick="app.triggerGradesUpload()" class="border border-blue-500 text-blue-700 bg-white px-3 py-2 rounded-md text-sm font-bold hover:bg-blue-50 flex items-center gap-2"><i class="fa-solid fa-file-arrow-up"></i> Unggah Excel</button>
+                    <input type="file" id="grades-file-input" accept=".xlsx,.xls,.csv" class="hidden" onchange="app.handleGradesFile(event)">
+                    <button onclick="app.exportGradesToExcel()" class="border border-green-600 text-green-700 bg-white px-3 py-2 rounded-md text-sm font-bold hover:bg-green-50 flex items-center gap-2"><i class="fa-solid fa-file-excel"></i> Unduh Excel</button>
+                    <button onclick="app.exportGradesToPdf()" class="border border-red-300 text-red-700 bg-white px-3 py-2 rounded-md text-sm font-bold hover:bg-red-50 flex items-center gap-2"><i class="fa-solid fa-file-pdf"></i> Unduh PDF</button>
+                    <button onclick="app.saveGrades()" class="bg-brand-blue text-white px-4 py-2 rounded-md text-sm font-bold hover:bg-blue-800 flex items-center gap-2"><i class="fa-solid fa-floppy-disk"></i> Simpan</button>
+                </div>
+            </div>
+            <div class="px-4 pt-3 flex-shrink-0 flex flex-wrap items-center gap-2">
+                <button data-gt="input" onclick="app.gradesTab('input')">Input Nilai</button>
+                <button data-gt="daftar" onclick="app.gradesTab('daftar')">Daftar Penilaian</button>
+                <button data-gt="akhir" onclick="app.gradesTab('akhir')">Nilai Akhir</button>
+            </div>
+            <div id="grades-legacy" class="hidden mx-4 mt-3 bg-amber-50 border border-amber-200 text-amber-900 text-xs rounded-lg p-3 flex-shrink-0"></div>
+            <div id="grades-filter" class="px-4 pt-3 flex flex-wrap gap-2 flex-shrink-0"></div>
+            <div id="grades-tools-input" class="px-4 pt-3 text-xs text-gray-500 flex-shrink-0">
+                <i class="fa-solid fa-circle-info mr-1"></i> Salin sel dari Excel (Ctrl+C), klik sel nilai pertama di tabel ini, lalu tempel (Ctrl+V). Urutan baris Excel harus sama dengan urutan nama di bawah (urut abjad). Atau pakai tombol Unggah Excel (baris judul wajib punya kolom NISN atau Nama; kolom lain dianggap kolom nilai). Tempel di kotak judul kolom untuk mengisi judul sekaligus. Koma desimal (85,5) otomatis diterima. Tekan Enter / panah atas-bawah untuk pindah baris.
+            </div>
+            <div class="p-4 min-w-0">
+                <div id="grades-p-input"><div id="grades-table-wrap" class="lms-table-scroll" role="region" aria-label="Input nilai siswa" tabindex="0"></div></div>
+                <div id="grades-p-daftar" class="hidden space-y-2"><div id="grades-daftar" class="space-y-2"></div></div>
+                <div id="grades-p-akhir" class="hidden space-y-3"><div id="grades-akhir-atas"></div><div id="grades-akhir-tabel"></div></div>
+            </div>
+        </div>
+    </section>
+
+        </div>
+
+        <!-- VIEW: Learning Flow -->
+        <div id="view-learning" class="fade-in hidden">
+            <!-- Breadcrumb & Back -->
+            <button onclick="app.goHome()" class="text-gray-500 hover:text-brand-blue mb-4 flex items-center gap-2 text-sm font-medium transition">
+                <i class="fa-solid fa-arrow-left"></i> Kembali
+            </button>
+
+            <!-- Status Tuntas Banner -->
+            <div id="learn-completed-banner" class="hidden bg-brand-green text-white p-4 rounded-t-2xl font-bold flex items-center justify-center gap-2 shadow-sm">
+                <i class="fa-solid fa-award text-xl"></i> Modul ini telah Anda selesaikan!
+            </div>
+
+            <div class="bg-white rounded-b-2xl rounded-t-2xl shadow-sm border border-gray-200 overflow-hidden mt-0" id="learn-container">
+                
+                <!-- Course Header Info -->
+                <div class="relative bg-white border-b border-gray-200 pl-7 pr-6 py-5">
+                    <div class="absolute left-0 top-0 bottom-0 w-1.5 bg-brand-blue"></div>
+                    <p class="text-xs text-gray-500">Modul <span class="mx-1">/</span> <span id="learn-category" class="font-bold text-brand-blue uppercase tracking-wide">Kategori</span></p>
+                    <h1 id="learn-title" class="text-2xl md:text-3xl font-bold text-gray-900 mt-1">Judul Materi</h1>
+                    <p id="learn-meta" class="text-xs text-gray-500 mt-1"></p>
+                    <p id="learn-deadline-info" class="hidden text-xs font-bold mt-2 px-2 py-1 rounded inline-block"></p>
+                </div>
+
+                <!-- Progress Bar / Checkpoints -->
+                <div class="p-6 border-b border-gray-100 bg-white">
+                    <div id="stepper-row" class="flex items-center justify-between relative max-w-3xl mx-auto">
+                        <!-- Line bg -->
+                        <div class="absolute top-1/2 left-0 w-full h-1 bg-gray-200 -z-10 -translate-y-1/2 rounded-full"></div>
+                        <!-- Progress Line -->
+                        <div id="progress-line" class="absolute top-1/2 left-0 h-1 bg-brand-green -z-10 -translate-y-1/2 rounded-full transition-all duration-500 w-0"></div>
+                        
+                        <!-- Steps -->
+                        <div class="step-indicator active" data-step="1">
+                            <div class="w-10 h-10 rounded-full bg-brand-blue text-white flex items-center justify-center font-bold shadow-md ring-4 ring-white transition-all"><i class="fa-solid fa-book-open"></i></div>
+                            <div class="text-xs font-semibold mt-2 text-brand-blue text-center absolute -ml-4 w-20">Panduan</div>
+                        </div>
+                        <div class="step-indicator" data-step="2">
+                            <div class="w-10 h-10 rounded-full bg-gray-200 text-gray-500 flex items-center justify-center font-bold shadow-sm ring-4 ring-white transition-all"><i class="fa-solid fa-play"></i></div>
+                            <div class="text-xs font-medium mt-2 text-gray-500 text-center absolute -ml-4 w-20">Video</div>
+                        </div>
+                        <div class="step-indicator" data-step="3">
+                            <div class="w-10 h-10 rounded-full bg-gray-200 text-gray-500 flex items-center justify-center font-bold shadow-sm ring-4 ring-white transition-all"><i class="fa-solid fa-pen-clip"></i></div>
+                            <div class="text-xs font-medium mt-2 text-gray-500 text-center absolute -ml-4 w-20">Latihan</div>
+                        </div>
+                        <div class="step-indicator" data-step="4">
+                            <div class="w-10 h-10 rounded-full bg-gray-200 text-gray-500 flex items-center justify-center font-bold shadow-sm ring-4 ring-white transition-all"><i class="fa-solid fa-check-double"></i></div>
+                            <div class="text-xs font-medium mt-2 text-gray-500 text-center absolute -ml-4 w-20">Review</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Step Content Area -->
+                <div class="p-6 md:p-10 min-h-[400px] flex flex-col">
+                    
+                    <!-- Step 1: Guide -->
+                    <div id="content-step-1" class="step-content flex-grow fade-in block">
+                        <h2 class="text-xl font-bold text-gray-800 mb-4 border-b pb-2"><i class="fa-solid fa-book-open text-brand-blue mr-2"></i> Panduan & Tujuan Pembelajaran</h2>
+                        <div class="prose max-w-none text-gray-700 whitespace-pre-line" id="learn-guide">
+                            <!-- Injected content -->
+                        </div>
+                        <div id="learn-interactive-container" class="hidden mt-6">
+                            <h3 class="text-sm font-bold text-gray-600 mb-2"><i class="fa-solid fa-shapes text-brand-blue mr-1"></i> Coba Eksplorasi Interaktif</h3>
+                            <div class="border border-gray-300 rounded-lg overflow-hidden shadow-sm">
+                                <iframe id="learn-interactive-frame" src="" class="w-full h-[450px]" frameborder="0" allowfullscreen></iframe>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Step 2: Video -->
+                    <div id="content-step-2" class="step-content flex-grow fade-in hidden">
+                        <h2 id="learn-video-heading" class="text-xl font-bold text-gray-800 mb-4 border-b pb-2"><i class="fa-solid fa-play text-brand-blue mr-2"></i> Video Pembelajaran</h2>
+                        <div class="aspect-w-16 aspect-h-9 bg-black rounded-lg overflow-hidden shadow-md max-w-4xl mx-auto">
+                            <iframe id="learn-video" src="" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen class="w-full h-full min-h-[300px] md:min-h-[450px]"></iframe>
+                        </div>
+
+                        <!-- Video Interaktif (YouTube + soal di tengah video, tanpa skip) -->
+                        <div id="iv-wrap" class="hidden max-w-4xl mx-auto">
+                            <div id="iv-box" class="relative bg-black rounded-lg overflow-hidden shadow-md" style="aspect-ratio:16/9">
+                                <div id="iv-player" class="absolute inset-0 w-full h-full"></div>
+                                <div id="iv-shield" class="absolute inset-0 z-10 cursor-pointer" onclick="app.ivToggle()"></div>
+                                <button type="button" id="iv-fs-btn" onclick="app.ivFullscreen()" class="absolute top-2 right-2 z-30 w-9 h-9 rounded-lg bg-black/55 text-white text-sm hover:bg-black/75 transition" title="Layar penuh" aria-label="Layar penuh"><i class="fa-solid fa-expand"></i></button>
+                                <div id="iv-hud" class="hidden absolute bottom-0 inset-x-0 z-30 bg-gradient-to-t from-black/70 to-transparent px-3 pb-2 pt-6 flex items-center gap-3 text-white">
+                                    <button type="button" id="iv-hud-btn" onclick="app.ivToggle()" class="w-9 h-9 rounded-full bg-white/20 text-white flex-shrink-0"><i class="fa-solid fa-play"></i></button>
+                                    <div class="flex-1 h-1.5 bg-white/30 rounded-full overflow-hidden"><div id="iv-hud-bar" class="h-full bg-brand-green" style="width:0%"></div></div>
+                                    <span id="iv-hud-time" class="text-xs font-mono">0:00</span>
+                                </div>
+                                <div id="iv-question" class="absolute inset-0 z-20 hidden bg-white/95 overflow-y-auto p-4 md:p-8">
+                                    <div class="max-w-xl mx-auto">
+                                        <p class="text-xs font-bold text-brand-orange mb-1"><i class="fa-solid fa-circle-question mr-1"></i> Soal <span id="iv-q-num"></span> - jawab untuk melanjutkan video</p>
+                                        <h3 id="iv-q-text" class="text-lg font-bold text-gray-800 mb-4 whitespace-pre-line"></h3>
+                                        <div id="iv-q-options" class="space-y-2"></div>
+                                        <p id="iv-q-feedback" class="mt-4 text-sm font-bold hidden"></p>
+                                    </div>
+                                </div>
+                            </div>
+                            <div id="iv-bar-wrap" class="mt-2 flex items-center gap-3 bg-gray-100 rounded-lg px-3 py-2">
+                                <button type="button" id="iv-btn" onclick="app.ivToggle()" class="w-9 h-9 rounded-full bg-brand-blue text-white"><i class="fa-solid fa-play"></i></button>
+                                <div class="flex-1 h-2 bg-gray-300 rounded-full overflow-hidden"><div id="iv-bar" class="h-full bg-brand-green" style="width:0%"></div></div>
+                                <span id="iv-time" class="text-xs text-gray-600 font-mono">0:00</span>
+                            </div>
+                            <p id="iv-status" class="mt-2 text-sm text-gray-600 text-center"></p>
+                        </div>
+
+                        <!-- Form Upload Rangkuman -->
+                        <div id="summary-upload-section" class="mt-8 border-2 border-dashed border-brand-orange rounded-lg p-6 text-center bg-orange-50 hidden relative">
+                            <div id="summary-upload-overlay" class="absolute inset-0 bg-white/80 z-10 hidden flex-col items-center justify-center rounded-lg">
+                                <svg viewBox="0 0 200 80" class="w-28 h-12 mx-auto mb-1"><line x1="5" y1="40" x2="195" y2="40" stroke="#cbd5e1" stroke-width="1"/><line x1="10" y1="5" x2="10" y2="75" stroke="#cbd5e1" stroke-width="1"/><path class="mt-kurva" pathLength="100" d="M10 40 C 30 0, 50 0, 70 40 S 110 80, 130 40 S 170 0, 190 40" fill="none" stroke="#2563eb" stroke-width="3" stroke-linecap="round"/><circle r="5" fill="#f97316"><animateMotion dur="1.8s" repeatCount="indefinite" calcMode="linear" keyPoints="0;1;1" keyTimes="0;0.7;1" path="M10 40 C 30 0, 50 0, 70 40 S 110 80, 130 40 S 170 0, 190 40"/></circle></svg>
+                                <span class="text-sm font-bold text-brand-blue">Mengirim ke Google Drive...</span>
+                            </div>
+                            <i class="fa-solid fa-book-open-reader text-3xl text-brand-orange mb-2"></i>
+                            <h4 class="font-bold text-gray-800 mb-1">Tugas Rangkuman Video</h4>
+                            <p class="text-sm text-gray-600 mb-4">Guru mewajibkan kamu mencatat rangkuman dari video di atas ke dalam buku tulismu. <br><strong>Upload foto catatanmu di sini untuk bisa lanjut ke tahap berikutnya.</strong></p>
+                            <input type="file" class="hidden" id="summary-upload" accept="image/*,.pdf" multiple onchange="app.handleSummaryUpload()">
+                            <button id="btn-summary-upload" onclick="app.pickUpload('summary')" class="bg-brand-orange text-white px-5 py-2 rounded-md shadow-sm font-medium hover:bg-orange-600 transition">
+                                <i class="fa-solid fa-camera mr-1"></i> Pilih Foto / File
+                            </button>
+                            <p id="summary-upload-name" class="mt-3 text-sm text-brand-green font-bold hidden bg-white inline-block px-3 py-1 rounded-full shadow-sm"><i class="fa-solid fa-check mr-1"></i> Rangkuman siap dikirim</p>
+                        </div>
+                    </div>
+
+                    <!-- Step 3: Exercise -->
+                    <div id="content-step-3" class="step-content flex-grow fade-in hidden">
+                        <h2 class="text-xl font-bold text-gray-800 mb-4 border-b pb-2"><i class="fa-solid fa-pen-clip text-brand-blue mr-2"></i> Latihan Soal & Tugas</h2>
+                        <div class="bg-blue-50 border-l-4 border-brand-blue p-4 rounded-r-md mb-6">
+                            <h3 class="font-bold text-brand-blue mb-1">Instruksi Tugas:</h3>
+                            <p class="text-gray-700 text-sm whitespace-pre-line" id="learn-exercise">
+                                <!-- Injected content -->
+                            </p>
+                            
+                            <!-- Container Lampiran (PDF/Gambar) dari Admin -->
+                            <div id="learn-exercise-attachment" class="mt-4">
+                                <!-- Akan diisi Iframe PDF / Tag IMG oleh Javascript -->
+                            </div>
+                        </div>
+                        
+                        <!-- Real Form Pengumpulan ke Drive -->
+                        <div id="student-upload-section" class="border-2 border-dashed border-gray-300 rounded-lg p-8 text-center bg-gray-50 hover:bg-gray-100 transition-colors relative">
+                            <div id="upload-overlay" class="absolute inset-0 bg-white/80 z-10 hidden flex-col items-center justify-center rounded-lg">
+                                <svg viewBox="0 0 200 80" class="w-28 h-12 mx-auto mb-1"><line x1="5" y1="40" x2="195" y2="40" stroke="#cbd5e1" stroke-width="1"/><line x1="10" y1="5" x2="10" y2="75" stroke="#cbd5e1" stroke-width="1"/><path class="mt-kurva" pathLength="100" d="M10 40 C 30 0, 50 0, 70 40 S 110 80, 130 40 S 170 0, 190 40" fill="none" stroke="#2563eb" stroke-width="3" stroke-linecap="round"/><circle r="5" fill="#f97316"><animateMotion dur="1.8s" repeatCount="indefinite" calcMode="linear" keyPoints="0;1;1" keyTimes="0;0.7;1" path="M10 40 C 30 0, 50 0, 70 40 S 110 80, 130 40 S 170 0, 190 40"/></circle></svg>
+                                <span class="text-sm font-bold text-brand-blue">Mengirim ke Google Drive...</span>
+                            </div>
+
+                            <i class="fa-brands fa-google-drive text-4xl text-gray-400 mb-3"></i>
+                            <h4 class="font-bold text-gray-700 mb-1">Kumpulkan Tugas</h4>
+                            <p id="student-upload-hint" class="text-xs text-gray-500 mb-4">Pilih file untuk dikirim ke Google Drive Guru.</p>
+                            <input type="file" class="hidden" id="student-upload" multiple onchange="app.handleStudentUpload()">
+                            <button id="btn-student-upload" onclick="app.pickUpload('task')" class="bg-white border border-gray-300 text-gray-700 px-4 py-2 rounded-md shadow-sm font-medium hover:bg-gray-50">
+                                <i class="fa-solid fa-upload mr-1"></i> Pilih File Pekerjaan
+                            </button>
+                            <p id="student-upload-name" class="mt-2 text-sm text-brand-green font-semibold hidden"><i class="fa-solid fa-check mr-1"></i> Berhasil Terkirim!</p>
+                        </div>
+                    </div>
+
+                    <!-- Step 4: Review -->
+                    <div id="content-step-4" class="step-content flex-grow fade-in hidden">
+                        <h2 class="text-xl font-bold text-gray-800 mb-4 border-b pb-2"><i class="fa-solid fa-check-double text-brand-blue mr-2"></i> Review & Refleksi</h2>
+                        <div class="mb-4">
+                            <label class="block text-sm font-medium text-gray-700 mb-2">Apa yang kamu pelajari dari materi ini? <span class="text-red-500">*</span></label>
+                            <textarea id="learn-review-input" rows="4" class="w-full border border-gray-300 rounded-md p-3 focus:outline-none focus:ring-2 focus:ring-brand-blue" placeholder="Tuliskan pemahamanmu di sini (Wajib diisi)..."></textarea>
+                        </div>
+                        <div id="review-info-box" class="bg-green-50 text-green-800 p-4 rounded-md flex items-start gap-3 border border-green-200">
+                            <i class="fa-solid fa-info-circle mt-0.5"></i>
+                            <p class="text-sm">Dengan menekan tombol selesai di bawah, status belajarmu untuk bab ini akan ditandai lunas dan terekam di sistem.</p>
+                        </div>
+                    </div>
+
+                    <!-- Navigation Buttons -->
+                    <div class="mt-8 flex justify-end gap-3 pt-4 border-t border-gray-100">
+                        <p id="review-nav-hint" class="hidden text-xs text-gray-500 mr-auto self-center"><i class="fa-solid fa-hand-pointer mr-1"></i> Mode tinjau: ketuk lingkaran checkpoint untuk berpindah.</p>
+                        <button id="btn-prev-step" onclick="app.prevStep()" class="hidden border border-gray-300 text-gray-700 px-5 py-2.5 rounded-lg font-bold hover:bg-gray-50 transition items-center gap-2">
+                            <i class="fa-solid fa-arrow-left"></i> Sebelumnya
+                        </button>
+                        <button id="btn-next-step" onclick="app.nextStep()" class="bg-brand-blue text-white px-6 py-2.5 rounded-lg font-bold hover:bg-blue-800 transition shadow-md flex items-center gap-2">
+                            Lanjut <i class="fa-solid fa-arrow-right"></i>
+                        </button>
+                        <button id="btn-finish" onclick="app.finishCourse()" class="bg-brand-green text-white px-6 py-2.5 rounded-lg font-bold hover:bg-green-700 transition shadow-md hidden items-center gap-2">
+                            <i class="fa-solid fa-flag-checkered"></i> Selesaikan Materi
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Forum Tanya Jawab -->
+            <div class="bg-white rounded-2xl shadow-sm border border-gray-200 overflow-hidden mt-4">
+                <div class="p-5 border-b border-gray-100">
+                    <h3 class="font-bold text-gray-800"><i class="fa-solid fa-comments text-brand-blue mr-2"></i> Tanya Jawab</h3>
+                    <p class="text-xs text-gray-500 mt-1">Ada yang belum jelas dari materi ini? Tulis pertanyaanmu di sini.</p>
+                </div>
+                <div id="discussion-list" class="p-5 space-y-3 max-h-96 overflow-y-auto">
+                    <!-- Diisi oleh JavaScript -->
+                </div>
+                <div class="p-4 border-t border-gray-100 bg-gray-50 flex gap-2">
+                    <input type="text" id="discussion-input" placeholder="Tulis pertanyaan atau jawaban..." class="flex-grow border border-gray-300 rounded-md p-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-blue" onkeydown="if(event.key==='Enter') app.postDiscussionMessage()">
+                    <button onclick="app.postDiscussionMessage()" class="bg-brand-blue text-white px-4 py-2 rounded-md text-sm font-bold hover:bg-blue-800 transition flex-shrink-0">
+                        <i class="fa-solid fa-paper-plane"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- VIEW: Quiz Attempt (Kuis terpisah dari modul) -->
+        <div id="view-quiz-attempt" class="fade-in hidden">
+            <button onclick="app.goHomeQuiz()" class="text-gray-500 hover:text-brand-blue mb-4 flex items-center gap-2 text-sm font-medium transition">
+                <i class="fa-solid fa-arrow-left"></i> Kembali ke Daftar Kuis
+            </button>
+
+            <div class="bg-white rounded-2xl shadow-sm border border-gray-200 overflow-hidden">
+                <div class="bg-gray-50 border-b border-gray-200 p-6">
+                    <span class="bg-teal-100 text-teal-700 text-xs font-bold px-2 py-1 rounded-md uppercase tracking-wide"><i class="fa-solid fa-clipboard-question mr-1"></i> Kuis</span>
+                    <h1 id="quiz-attempt-title" class="text-2xl font-bold text-gray-800 mt-2">Judul Kuis</h1>
+                    <p id="quiz-attempt-desc" class="text-sm text-gray-500 mt-1"></p>
+                </div>
+                <div id="quiz-attempt-container" class="p-6 space-y-5">
+                    <!-- Diisi oleh JavaScript: daftar soal atau hasil skor -->
+                </div>
+            </div>
+        </div>
+
+    </main>
+    </div>
+
+    <!-- Modal Login, Students, Course, Password, Confirm (TIDAK ADA PERUBAHAN) -->
+    <!-- MODAL: Login -->
+    <div id="modal-login" class="fixed inset-0 bg-black/50 z-50 hidden flex items-center justify-center fade-in px-4">
+        <div class="bg-white rounded-2xl shadow-2xl w-full max-w-sm overflow-hidden">
+            <!-- Logo header -->
+            <div class="flex items-center gap-3 px-6 pt-5 pb-4 border-b border-gray-100">
+                <div class="w-9 h-9 bg-brand-blue rounded-xl flex items-center justify-center text-white font-bold text-sm flex-shrink-0" style="font-family:Georgia,serif">√x</div>
+                <div>
+                    <div class="font-bold text-gray-900 text-sm leading-tight">MathEdu</div>
+                    <div class="text-xs text-gray-400">SMAN 3 Jember</div>
+                </div>
+                <button onclick="app.closeModals()" class="ml-auto text-gray-300 hover:text-gray-500 transition text-lg"><i class="fa-solid fa-times"></i></button>
+            </div>
+            <!-- Form body -->
+            <div class="px-6 py-5">
+                <form id="login-form" onsubmit="event.preventDefault(); app.processLogin();">
+                    <div class="mb-4">
+                        <label class="block text-xs font-medium text-gray-600 mb-1.5">NISN / Username</label>
+                        <input type="text" id="login-nisn" required inputmode="numeric" placeholder="Masukkan NISN kamu" class="w-full border border-gray-200 rounded-xl px-3 py-2.5 text-sm focus:ring-2 focus:ring-brand-blue focus:outline-none bg-gray-50">
+                    </div>
+                    <div class="mb-5">
+                        <label class="block text-xs font-medium text-gray-600 mb-1.5">Password</label>
+                        <input type="password" id="login-password" required placeholder="Password kamu" class="w-full border border-gray-200 rounded-xl px-3 py-2.5 text-sm focus:ring-2 focus:ring-brand-blue focus:outline-none bg-gray-50">
+                    </div>
+                    <button type="submit" class="w-full bg-brand-blue text-white font-bold py-2.5 rounded-xl hover:bg-blue-800 transition text-sm"><i class="fa-solid fa-right-to-bracket mr-1.5"></i> Masuk</button>
+                    <div class="text-center mt-3 space-y-1">
+                        <div><button type="button" onclick="app.openNisnLookup()" class="text-xs text-brand-blue underline"><i class="fa-solid fa-magnifying-glass mr-1"></i>Lupa NISN?</button></div>
+                        <div><button type="button" onclick="app.closeModals(); Semi.buka()" class="text-xs text-indigo-600 underline">Ujian Semi-offline</button></div>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL: Tarik nilai dari Ujian Online ke Rekap Nilai -->
+    <div id="modal-ujian-tarik" class="fixed inset-0 bg-black bg-opacity-50 z-[60] hidden flex items-center justify-center fade-in">
+        <div class="bg-white rounded-xl shadow-2xl w-full max-w-lg max-h-[90vh] flex flex-col mx-2">
+            <div class="flex justify-between items-center p-4 border-b border-gray-100 flex-shrink-0">
+                <h3 class="text-lg font-bold text-gray-800"><i class="fa-solid fa-cloud-arrow-down text-purple-600 mr-2"></i> Tarik Nilai dari Ujian Online</h3>
+                <button onclick="app.closeTarikUjian()" class="text-gray-400 hover:text-red-500 transition"><i class="fa-solid fa-times text-xl"></i></button>
+            </div>
+            <div class="p-4 overflow-auto space-y-3">
+                <p class="text-xs text-gray-500">Nilai (skala 0-100) siswa kelas <b id="tarik-kelas">-</b> dimasukkan sebagai kolom baru (jenis Ulangan) di Buku Nilai, dicocokkan lewat NISN. Hasilnya baru tersimpan setelah Bapak klik <b>Simpan</b> di Rekap Nilai.</p>
+                <div id="tarik-login" class="hidden space-y-2">
+                    <label class="block text-xs font-medium text-gray-700">Kata sandi admin Ujian Online</label>
+                    <input type="password" id="tarik-pw" class="w-full border border-gray-300 rounded-md p-2 text-sm" onkeydown="if(event.key==='Enter') app.loginUjianAdmin()">
+                    <button onclick="app.loginUjianAdmin()" class="bg-purple-600 text-white px-4 py-2 rounded-md text-sm font-bold hover:bg-purple-700">Masuk</button>
+                </div>
+                <div id="tarik-pilih" class="hidden space-y-2">
+                    <p class="text-xs font-bold text-gray-700">Pilih ujian yang nilainya ditarik:</p>
+                    <div id="tarik-list" class="max-h-64 overflow-auto border border-gray-200 rounded-lg divide-y divide-gray-100"></div>
+                    <button id="tarik-btn" onclick="app.tarikNilaiUjian()" class="bg-purple-600 text-white px-4 py-2 rounded-md text-sm font-bold hover:bg-purple-700">Tarik Nilai Terpilih</button>
+                </div>
+                <div id="tarik-info" class="text-xs text-gray-600 whitespace-pre-line leading-relaxed"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL: Arsip Nilai Modul Terhapus -->
+    <div id="modal-grade-archive" class="fixed inset-0 bg-black bg-opacity-50 z-50 hidden flex items-center justify-center fade-in">
+        <div class="bg-white rounded-xl shadow-2xl w-full max-w-2xl max-h-[85vh] flex flex-col">
+            <div class="flex justify-between items-center p-5 border-b border-gray-100 flex-shrink-0">
+                <h3 class="text-lg font-bold text-gray-800"><i class="fa-solid fa-box-archive text-gray-600 mr-2"></i> Arsip Nilai Modul Terhapus</h3>
+                <button onclick="app.closeModals()" class="text-gray-400 hover:text-red-500 transition"><i class="fa-solid fa-times text-xl"></i></button>
+            </div>
+            <div class="p-5 overflow-y-auto flex-grow">
+                <p class="text-xs text-gray-500 mb-3">Setiap kali modul dihapus, ringkasan nilai & status tuntasnya disimpan di sini walau modul dan filenya sudah tidak ada.</p>
+                <div id="grade-archive-list" class="space-y-3">
+                    <!-- Diisi JS -->
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL: Kelola Pengumuman -->
+    <div id="modal-announcements" class="fixed inset-0 bg-black bg-opacity-50 z-50 hidden flex items-center justify-center fade-in">
+        <div class="bg-white rounded-xl shadow-2xl w-full max-w-lg max-h-[85vh] flex flex-col">
+            <div class="flex justify-between items-center p-5 border-b border-gray-100 flex-shrink-0">
+                <h3 class="text-lg font-bold text-gray-800"><i class="fa-solid fa-bullhorn text-yellow-600 mr-2"></i> Kelola Pengumuman</h3>
+                <button onclick="app.closeModals()" class="text-gray-400 hover:text-red-500 transition"><i class="fa-solid fa-times text-xl"></i></button>
+            </div>
+            <div class="p-5 border-b border-gray-100 flex-shrink-0 max-h-[62vh] overflow-y-auto">
+                <div id="ann-edit-banner" class="hidden mb-3 bg-blue-50 border border-blue-200 rounded-lg p-3">
+                    <div class="flex items-start justify-between gap-2">
+                        <p class="text-xs text-blue-900"><i class="fa-solid fa-pen mr-1"></i> Mengedit pengumuman tanggal <b id="ann-edit-tgl"></b></p>
+                        <button type="button" onclick="app.annBatalEdit()" class="text-xs font-bold text-blue-700 underline whitespace-nowrap">Batal edit</button>
+                    </div>
+                    <label class="flex items-center gap-2 mt-2 text-xs text-gray-700 cursor-pointer"><input type="checkbox" id="ann-perbarui-tgl" class="w-4 h-4"> Jadikan pengumuman terbaru (perbarui tanggal dan naikkan ke paling atas)</label>
+                </div>
+                <div class="flex flex-wrap items-center gap-1.5 mb-1.5">
+                    <button type="button" onclick="app.annTerapkan('bullet')" class="px-3 py-1.5 rounded-md border border-gray-300 bg-white text-xs font-bold text-gray-700 hover:bg-gray-50" title="Daftar berpoin"><i class="fa-solid fa-list-ul mr-1"></i> Bullet</button>
+                    <button type="button" onclick="app.annTerapkan('number')" class="px-3 py-1.5 rounded-md border border-gray-300 bg-white text-xs font-bold text-gray-700 hover:bg-gray-50" title="Daftar bernomor"><i class="fa-solid fa-list-ol mr-1"></i> Numbering</button>
+                    <button type="button" onclick="app.annTerapkan('bold')" class="px-3 py-1.5 rounded-md border border-gray-300 bg-white text-xs font-bold text-gray-700 hover:bg-gray-50" title="Huruf tebal"><i class="fa-solid fa-bold mr-1"></i> Tebal</button>
+                </div>
+                <textarea id="new-announcement-text" rows="5" oninput="app.annPreview()" onkeydown="app.annKeydown(event)" class="w-full border border-gray-300 rounded-md p-3 text-sm focus:outline-none focus:ring-2 focus:ring-brand-blue" placeholder="Tulis pengumuman baru untuk siswa..."></textarea>
+                <p class="text-[11px] text-gray-400 mt-1 leading-snug">Awali baris dengan <b>-</b> untuk bullet atau <b>1.</b> untuk numbering. Tekan Enter untuk butir berikutnya, Enter sekali lagi di butir kosong untuk mengakhiri daftar. Tulis <b>**teks**</b> untuk huruf tebal.</p>
+                <div class="mt-2">
+                    <input type="file" id="ann-file" accept="image/jpeg,image/png,image/webp,image/gif,application/pdf" multiple class="hidden" onchange="app.annPilihFile(this)">
+                    <button type="button" onclick="document.getElementById('ann-file').click()" class="px-3 py-1.5 rounded-md border border-dashed border-brand-blue text-xs font-bold text-brand-blue hover:bg-blue-50"><i class="fa-solid fa-paperclip mr-1"></i> Lampirkan gambar / PDF</button>
+                    <span class="text-[11px] text-gray-400 ml-1">Maks. 5 lampiran, PDF maks. 8 MB</span>
+                    <div id="ann-files" class="mt-2 flex flex-wrap gap-2"></div>
+                </div>
+                <p class="text-[11px] font-bold text-gray-500 mt-2 mb-1">Pratinjau (tampilan untuk siswa)</p>
+                <div id="ann-preview" class="text-sm text-gray-800 bg-yellow-50 border border-yellow-200 rounded-md p-3 max-h-40 overflow-y-auto"></div>
+                <button id="btn-kirim-ann" onclick="app.addAnnouncement()" class="mt-2 bg-brand-blue text-white px-4 py-2 rounded-md text-sm font-bold hover:bg-blue-800 transition w-full"><i class="fa-solid fa-paper-plane mr-1"></i> Kirim Pengumuman</button>
+            </div>
+            <div class="p-5 overflow-y-auto flex-grow">
+                <p class="text-xs text-gray-500 mb-2">Hanya 3 pengumuman terbaru yang ditampilkan ke siswa. Hapus yang sudah tidak relevan.</p>
+                <div id="announcements-admin-list" class="space-y-2">
+                    <!-- Diisi oleh JavaScript -->
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL: Tambah/Edit Kuis (terpisah dari Modul) -->
+    <div id="modal-quiz-form" class="fixed inset-0 bg-black bg-opacity-50 z-50 hidden flex items-center justify-center fade-in p-4">
+        <div class="bg-white rounded-xl shadow-xl w-full max-w-2xl max-h-[90vh] flex flex-col">
+            <div class="p-5 border-b border-gray-100 flex justify-between items-center flex-shrink-0">
+                <h3 class="text-lg font-bold text-gray-800" id="quiz-modal-title-text"><i class="fa-solid fa-plus-circle text-teal-600 mr-2"></i> Tambah Kuis Baru</h3>
+                <button onclick="app.closeModals()" class="text-gray-400 hover:text-gray-700"><i class="fa-solid fa-times text-xl"></i></button>
+            </div>
+            <div class="p-5 space-y-4 overflow-y-auto flex-grow">
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Judul Kuis <span class="text-red-500">*</span></label>
+                    <input type="text" id="q-title" required class="w-full border border-gray-300 rounded-md p-2 focus:outline-none focus:ring-2 focus:ring-teal-500" placeholder="Contoh: Asesmen Sumatif - Persamaan Kuadrat">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Deskripsi / Instruksi (Opsional)</label>
+                    <textarea id="q-description" rows="2" class="w-full border border-gray-300 rounded-md p-2 focus:outline-none focus:ring-2 focus:ring-teal-500" placeholder="Instruksi singkat untuk siswa sebelum mengerjakan..."></textarea>
+                </div>
+                <div>
+                    <label class="block text-xs font-medium text-gray-700 mb-1">Nilai Minimal Lulus (%)</label>
+                    <input type="number" id="q-passing" min="0" max="100" value="70" class="w-full sm:w-48 border border-gray-300 rounded-md p-2 text-sm">
+                </div>
+
+                <div class="bg-purple-50 border border-purple-100 p-3 rounded-lg">
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Tampilkan Kuis Untuk</label>
+                    <div class="flex gap-4 mb-2">
+                        <label class="flex items-center gap-2 text-sm cursor-pointer">
+                            <input type="radio" name="q-visibility-mode" value="all" id="q-visibility-all" checked onchange="app.quizToggleVisibilityMode()">
+                            Semua Siswa
+                        </label>
+                        <label class="flex items-center gap-2 text-sm cursor-pointer">
+                            <input type="radio" name="q-visibility-mode" value="selected" id="q-visibility-selected" onchange="app.quizToggleVisibilityMode()">
+                            Siswa Tertentu
+                        </label>
+                    </div>
+                    <div id="q-student-target-wrapper" class="hidden">
+                        <input type="text" id="q-student-search" placeholder="Cari nama atau kelas siswa..." class="w-full border border-gray-300 rounded-md p-2 text-sm mb-2 focus:outline-none focus:ring-2 focus:ring-teal-500" oninput="app.quizRenderStudentTargetOptions()">
+                        <div id="q-student-target-list" class="max-h-48 overflow-y-auto border border-purple-200 rounded-md bg-white p-2 space-y-1 text-sm">
+                            <!-- Diisi oleh JavaScript -->
+                        </div>
+                    </div>
+                </div>
+
+                <hr class="my-2">
+
+                <div>
+                    <div class="flex items-center justify-between mb-2 flex-wrap gap-2">
+                        <label class="block text-sm font-bold text-gray-700">Daftar Soal</label>
+                        <div class="flex gap-1.5 flex-wrap">
+                            <button type="button" onclick="app.addQBQuestion('mc_single')" class="text-xs font-bold text-teal-700 border border-teal-300 rounded px-2 py-1 hover:bg-teal-50">+ Pilihan Ganda</button>
+                            <button type="button" onclick="app.addQBQuestion('mc_complex')" class="text-xs font-bold text-teal-700 border border-teal-300 rounded px-2 py-1 hover:bg-teal-50">+ PG Kompleks</button>
+                            <button type="button" onclick="app.addQBQuestion('true_false')" class="text-xs font-bold text-teal-700 border border-teal-300 rounded px-2 py-1 hover:bg-teal-50">+ Benar/Salah</button>
+                            <button type="button" onclick="app.addQBQuestion('matching')" class="text-xs font-bold text-teal-700 border border-teal-300 rounded px-2 py-1 hover:bg-teal-50">+ Menjodohkan</button>
+                        </div>
+                    </div>
+                    <div id="q-questions" class="space-y-3">
+                        <!-- Diisi oleh JavaScript -->
+                    </div>
+                </div>
+            </div>
+            <div class="p-5 border-t border-gray-100 bg-gray-50 flex justify-end gap-3 flex-shrink-0">
+                <button type="button" onclick="app.closeModals()" class="px-4 py-2 bg-white border border-gray-300 rounded-md text-gray-700 font-medium hover:bg-gray-50 transition">Batal</button>
+                <button type="button" onclick="app.saveQuiz()" id="btn-save-quiz" class="px-4 py-2 bg-teal-600 text-white rounded-md font-bold hover:bg-teal-700 transition">
+                    <i class="fa-solid fa-save mr-2"></i> Simpan Kuis
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL: Hasil Kuis (Admin) -->
+    <div id="modal-quiz-results" class="fixed inset-0 bg-black bg-opacity-50 z-50 hidden flex items-center justify-center fade-in p-4">
+        <div class="bg-white rounded-xl shadow-xl w-full max-w-2xl max-h-[90vh] flex flex-col">
+            <div class="p-5 border-b border-gray-100 flex justify-between items-center flex-shrink-0">
+                <h3 class="text-lg font-bold text-gray-800"><i class="fa-solid fa-chart-column text-teal-600 mr-2"></i> Hasil Kuis: <span id="quiz-results-title"></span></h3>
+                <button onclick="app.closeModals()" class="text-gray-400 hover:text-gray-700"><i class="fa-solid fa-times text-xl"></i></button>
+            </div>
+            <div class="p-5 overflow-y-auto flex-grow">
+                <table class="w-full text-sm text-left">
+                    <thead class="text-xs text-gray-700 uppercase bg-gray-100">
+                        <tr>
+                            <th class="px-3 py-2 rounded-tl-md">Nama</th>
+                            <th class="px-3 py-2">Kelas</th>
+                            <th class="px-3 py-2 text-center">Skor</th>
+                            <th class="px-3 py-2 text-center rounded-tr-md">Status</th>
+                        </tr>
+                    </thead>
+                    <tbody id="quiz-results-body" class="divide-y divide-gray-200">
+                        <!-- Diisi JS -->
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL: Ubah Password -->
+    <div id="modal-password" class="fixed inset-0 bg-black bg-opacity-50 z-50 hidden flex items-center justify-center fade-in">
+        <div class="bg-white rounded-xl shadow-xl w-full max-w-sm overflow-hidden p-6">
+            <h3 class="text-lg font-bold mb-2" id="pw-title">Ubah Password</h3>
+            <p id="pw-force-msg" class="hidden text-xs text-orange-800 bg-orange-50 border border-orange-200 rounded-md p-2 mb-3">Demi keamanan akunmu, buat password baru sebelum melanjutkan. Progres belajarmu tidak berubah.</p>
+            <form onsubmit="event.preventDefault(); app.changePassword();">
+                <div class="mb-3">
+                    <label class="block text-sm text-gray-700 mb-1">Password Baru (minimal 6 karakter)</label>
+                    <input type="password" id="new-password" required autocomplete="new-password" class="w-full border border-gray-300 rounded-md p-2">
+                </div>
+                <div class="mb-3">
+                    <label class="block text-sm text-gray-700 mb-1">Ulangi Password Baru</label>
+                    <input type="password" id="new-password2" required autocomplete="new-password" class="w-full border border-gray-300 rounded-md p-2">
+                </div>
+                <button type="submit" class="w-full bg-brand-blue text-white font-bold py-2 rounded-md hover:bg-blue-800 transition mt-2">Simpan</button>
+                <button type="button" id="pw-cancel" onclick="app.closeModals()" class="w-full mt-2 bg-gray-100 text-gray-700 font-medium py-2 rounded-md hover:bg-gray-200">Batal</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL: Ubah data siswa -->
+    <div id="modal-edit-student" class="fixed inset-0 bg-black bg-opacity-50 z-[60] hidden flex items-center justify-center fade-in p-4">
+        <div class="bg-white rounded-xl shadow-xl w-full max-w-sm p-5 space-y-3">
+            <h3 class="font-bold text-gray-800"><i class="fa-solid fa-pen text-brand-blue mr-2"></i> Ubah Data Siswa</h3>
+            <p class="text-xs text-gray-500">NISN <b id="es-nisn"></b> tidak dapat diubah. Riwayat nilai dan modul tetap terhubung lewat NISN.</p>
+            <div><label class="block text-xs font-bold text-gray-600 mb-1">Nama lengkap</label><input type="text" id="es-nama" class="w-full border border-gray-300 rounded-md px-3 py-2 text-sm"></div>
+            <div><label class="block text-xs font-bold text-gray-600 mb-1">Kelas</label><input type="text" id="es-kelas" class="w-full border border-gray-300 rounded-md px-3 py-2 text-sm"></div>
+            <div class="flex justify-end gap-2 pt-1">
+                <button onclick="document.getElementById('modal-edit-student').classList.add('hidden')" class="px-4 py-2 rounded-md text-sm font-bold text-gray-600 hover:bg-gray-100">Batal</button>
+                <button onclick="app.stuEditSimpan()" class="px-4 py-2 rounded-md text-sm font-bold bg-brand-blue text-white hover:bg-blue-800">Simpan</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL: Tambah / ubah jadwal -->
+    <div id="modal-jadwal" class="fixed inset-0 bg-black bg-opacity-50 z-50 hidden flex items-center justify-center fade-in p-4">
+        <div class="bg-white rounded-xl shadow-xl w-full max-w-md max-h-[92vh] overflow-y-auto p-5 space-y-3">
+            <h3 id="jm-judul" class="font-bold text-gray-800 text-lg">Tambah Jadwal</h3>
+            <div class="grid grid-cols-3 gap-3">
+                <div class="col-span-3 sm:col-span-1"><label class="block text-xs font-bold text-gray-600 mb-1">Hari</label>
+                    <select id="jm-hari" class="w-full border border-gray-300 rounded-md px-2 py-2 text-sm bg-white"><option value="1">Senin</option><option value="2">Selasa</option><option value="3">Rabu</option><option value="4">Kamis</option><option value="5">Jumat</option><option value="6">Sabtu</option></select></div>
+                <div class="col-span-3 sm:col-span-1 grid grid-cols-2 sm:contents gap-3">
+                    <div><label class="block text-xs font-bold text-gray-600 mb-1">Mulai</label><input type="time" id="jm-mulai" class="w-full border border-gray-300 rounded-md px-2 py-2 text-sm"></div>
+                    <div><label class="block text-xs font-bold text-gray-600 mb-1">Selesai</label><input type="time" id="jm-selesai" class="w-full border border-gray-300 rounded-md px-2 py-2 text-sm"></div>
+                </div>
+            </div>
+            <div class="grid grid-cols-2 gap-3">
+                <div><label class="block text-xs font-bold text-gray-600 mb-1">Kelas</label><select id="jm-kelas" class="w-full border border-gray-300 rounded-md px-2 py-2 text-sm bg-white"></select></div>
+                <div><label class="block text-xs font-bold text-gray-600 mb-1">Ruang</label><input type="text" id="jm-ruang" maxlength="30" placeholder="Contoh: R. 12" class="w-full border border-gray-300 rounded-md px-2 py-2 text-sm"></div>
+            </div>
+            <div><label class="block text-xs font-bold text-gray-600 mb-1">Mata pelajaran</label><input type="text" id="jm-mapel" maxlength="40" class="w-full border border-gray-300 rounded-md px-3 py-2 text-sm"></div>
+            <div><label class="block text-xs font-bold text-gray-600 mb-1">Tautan kelas daring (opsional)</label><input type="url" id="jm-link" placeholder="https://meet.google.com/..." class="w-full border border-gray-300 rounded-md px-3 py-2 text-sm"></div>
+            <div><label class="block text-xs font-bold text-gray-600 mb-1">Catatan (opsional)</label><input type="text" id="jm-catatan" maxlength="80" class="w-full border border-gray-300 rounded-md px-3 py-2 text-sm"></div>
+            <div class="flex items-center justify-between gap-2 pt-1">
+                <button id="jm-hapus" onclick="app.jadHapus()" class="hidden px-3 py-2 rounded-md text-sm font-bold text-red-600 hover:bg-red-50"><i class="fa-solid fa-trash mr-1"></i> Hapus</button>
+                <div class="flex gap-2 ml-auto">
+                    <button onclick="app.closeModals()" class="px-4 py-2 rounded-md text-sm font-bold text-gray-600 hover:bg-gray-100">Batal</button>
+                    <button onclick="app.jadSimpan()" class="px-4 py-2 rounded-md text-sm font-bold bg-brand-blue text-white hover:bg-blue-800">Simpan</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL: Tambah / ubah penilaian (Buku Nilai) -->
+    <div id="modal-penilaian" class="fixed inset-0 bg-black bg-opacity-50 z-[60] hidden flex items-center justify-center fade-in p-4">
+        <div class="bg-white rounded-xl shadow-xl w-full max-w-md p-5 space-y-3">
+            <h3 id="pen-judul-modal" class="font-bold text-gray-800 text-lg">Tambah Penilaian</h3>
+            <div><label class="block text-xs font-bold text-gray-600 mb-1">Judul penilaian <span class="text-red-500">*</span></label>
+                <input type="text" id="pen-judul" maxlength="60" placeholder="Contoh: Ulangan Harian Bab 2" class="w-full border border-gray-300 rounded-md px-3 py-2 text-sm" onkeydown="if(event.key==='Enter') app.penSimpan()"></div>
+            <div><label class="block text-xs font-bold text-gray-600 mb-1">Jenis penilaian</label>
+                <select id="pen-jenis" class="w-full border border-gray-300 rounded-md px-3 py-2 text-sm bg-white"></select></div>
+            <div class="grid grid-cols-2 gap-3">
+                <div><label class="block text-xs font-bold text-gray-600 mb-1">Bab / materi</label><input type="text" id="pen-bab" maxlength="20" placeholder="Contoh: Bab 2" class="w-full border border-gray-300 rounded-md px-3 py-2 text-sm"></div>
+                <div><label class="block text-xs font-bold text-gray-600 mb-1">Tanggal</label><input type="date" id="pen-tgl" class="w-full border border-gray-300 rounded-md px-3 py-2 text-sm"></div>
+            </div>
+            <p class="text-[11px] text-gray-400">Semester mengikuti periode yang sedang dipilih di Beranda. Jenis menentukan bobot saat menghitung nilai akhir.</p>
+            <div class="flex items-center justify-between gap-2 pt-1">
+                <button id="pen-hapus" onclick="app.penHapus()" class="hidden px-3 py-2 rounded-md text-sm font-bold text-red-600 hover:bg-red-50"><i class="fa-solid fa-trash mr-1"></i> Hapus</button>
+                <div class="flex gap-2 ml-auto">
+                    <button onclick="document.getElementById('modal-penilaian').classList.add('hidden')" class="px-4 py-2 rounded-md text-sm font-bold text-gray-600 hover:bg-gray-100">Batal</button>
+                    <button onclick="app.penSimpan()" class="px-4 py-2 rounded-md text-sm font-bold bg-brand-blue text-white hover:bg-blue-800">Simpan</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL: Confirm -->
+    <div id="modal-confirm" class="fixed inset-0 bg-black bg-opacity-50 z-50 hidden flex items-center justify-center fade-in">
+        <div class="bg-white rounded-xl shadow-xl w-full max-w-sm p-6 text-center">
+            <div class="w-16 h-16 bg-red-100 text-red-500 rounded-full flex items-center justify-center text-3xl mx-auto mb-4">
+                <i class="fa-solid fa-triangle-exclamation"></i>
+            </div>
+            <h3 class="text-lg font-bold text-gray-800 mb-2" id="confirm-title">Konfirmasi</h3>
+            <p class="text-sm text-gray-600 mb-6" id="confirm-message">Apakah Anda yakin?</p>
+            <div class="flex gap-3 justify-center">
+                <button onclick="app.closeModals()" class="px-5 py-2 bg-gray-100 text-gray-700 rounded-lg font-medium hover:bg-gray-200">Batal</button>
+                <button id="btn-confirm-yes" class="px-5 py-2 bg-red-500 text-white rounded-lg font-bold hover:bg-red-600">Ya, Lanjutkan</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast -->
+    <div id="toast" class="fixed bottom-5 right-5 transform translate-y-20 opacity-0 transition-all duration-300 z-50 flex items-center gap-3 px-5 py-3 rounded-lg shadow-lg text-white font-medium">
+        <i id="toast-icon" class="fa-solid fa-check-circle text-xl"></i>
+        <span id="toast-message">Pesan notifikasi</span>
+    </div>
+
+    <script src="js/inti.js?v=fase4-aktif-v2"></script>
+    <script src="js/akun.js?v=fase4-aktif-v4"></script>
+    <script src="js/ujian.js?v=fase4-aktif-v1"></script>
+    <script src="js/nilai.js?v=fase4-aktif-v1"></script>
+    <script src="js/komunikasi.js?v=fase4-aktif-v1"></script>
+    <script src="js/siswa.js?v=fase4-aktif-v1"></script>
+    <script src="js/modul.js?v=fase4-aktif-v1"></script>
+    <script src="js/video.js?v=fase4-aktif-v1"></script>
+    <script src="js/unggah.js?v=fase4-aktif-v1"></script>
+    <script src="js/akses-modul.js?v=fase4-aktif-v1"></script>
+    <script src="js/kuis.js?v=fase4-aktif-v1"></script>
+    <script src="js/editor-modul.js?v=fase4-aktif-v1"></script>
+    <script src="js/utilitas.js?v=fase4-aktif-v1"></script>
+    <script src="js/pwa.js?v=fase4-aktif-v1"></script>
+    <script src="js/navigasi.js?v=fase4-aktif-v2"></script>
+    <script src="js/akademik.js?v=fase4-aktif-v2"></script>
+    <script src="js/buku-nilai.js?v=fase4-aktif-v1"></script>
+    <script src="js/pengumuman.js?v=fase4-aktif-v1"></script>
+    <script src="js/semi-integrasi.js?v=fase4-aktif-v1"></script>
+    <script src="js/vendor/jspdf.umd.min.js?v=fase4-aktif-v1"></script>
+    <script src="js/vendor/jspdf.plugin.autotable.min.js?v=fase4-aktif-v1"></script>
+    <script src="js/pdf-nilai.js?v=fase4-aktif-v1"></script>
+    <script src="js/mapel-nilai.js?v=fase4-aktif-v1"></script>
+    <script src="js/jurnal.js?v=fase4-aktif-v2"></script>
+    <script src="js/keaktifan.js?v=fase4-aktif-v1"></script>
+    <script src="js/linimasa.js?v=linimasa-v4"></script>
+    <script src="js/mulai.js?v=fase4-aktif-v1"></script>
+    <div id="sheet-modal" class="fixed inset-0 z-[105] bg-black/70 hidden items-center justify-center p-3">
+        <div class="bg-white rounded-xl shadow-xl w-full max-w-lg max-h-[92vh] flex flex-col">
+            <div class="p-3 border-b">
+                <h3 class="font-bold text-gray-800"><i class="fa-solid fa-images text-brand-blue mr-1"></i> Periksa Lembar Pekerjaan</h3>
+                <p class="text-xs text-gray-500">Urutan di sini = urutan halaman PDF. Hapus foto yang buram atau ubah urutannya sebelum mengirim.</p>
+            </div>
+            <div id="sheet-list" class="p-3 overflow-y-auto space-y-2 flex-1"></div>
+            <div class="p-3 border-t flex flex-wrap gap-2">
+                <button type="button" onclick="app.sheetsAdd()" class="border border-sky-400 text-sky-700 font-bold px-3 py-2 rounded-lg text-sm"><i class="fa-solid fa-plus mr-1"></i> Tambah Lembar</button>
+                <button type="button" id="sheet-send" onclick="app.sheetsSend()" class="flex-1 bg-brand-green text-white font-bold px-4 py-2 rounded-lg text-sm">Kirim</button>
+                <button type="button" onclick="app.sheetsCancel()" class="bg-gray-100 text-gray-700 font-medium px-3 py-2 rounded-lg text-sm">Batal</button>
+            </div>
+        </div>
+    </div>
+    <div id="sheet-zoom" class="fixed inset-0 z-[120] bg-black/90 hidden items-center justify-center p-2" onclick="this.classList.add('hidden');this.classList.remove('flex')"><img id="sheet-zoom-img" class="max-w-full max-h-full rounded"></div>
+    <div id="cam-modal" class="fixed inset-0 z-[100] bg-black/90 hidden flex-col items-center justify-center p-3">
+        <div class="w-full max-w-lg">
+            <p class="text-white text-sm font-bold mb-2 text-center"><i class="fa-solid fa-camera mr-1"></i> Foto langsung dari kamera</p>
+            <div class="relative bg-black rounded-lg overflow-hidden" style="aspect-ratio:4/3">
+                <video id="cam-video" class="w-full h-full object-contain" autoplay playsinline muted></video>
+                <canvas id="cam-canvas" class="w-full h-full object-contain hidden"></canvas>
+                <button type="button" id="cam-flash" onclick="app.camToggleFlash()" class="hidden absolute top-2 right-2 z-10 bg-black/60 text-white text-xs font-bold px-3 py-1.5 rounded-full border border-white/40"><i class="fa-solid fa-bolt mr-1"></i><span id="cam-flash-txt">Flash: Mati</span></button>
+            </div>
+            <p id="cam-flash-note" class="hidden text-[10px] text-yellow-200 text-center mt-1">Flash tidak tersedia di kamera ini. Nyalakan senter HP dari panel cepat (geser layar dari atas), atau gunakan Chrome di Android.</p>
+            <p id="cam-count" class="text-white text-xs text-center mt-2 h-4"></p>
+            <div id="cam-thumbs" class="flex gap-1 justify-center mt-1 overflow-x-auto"></div>
+            <div class="flex flex-wrap gap-2 justify-center mt-3">
+                <button type="button" id="cam-snap" onclick="app.camSnap()" class="bg-white text-gray-900 font-bold px-5 py-2 rounded-lg"><i class="fa-solid fa-circle-dot mr-1"></i> Ambil Foto</button>
+                <button type="button" id="cam-retake" onclick="app.camRetake()" class="hidden bg-gray-600 text-white font-bold px-4 py-2 rounded-lg">Ulangi</button>
+                <button type="button" id="cam-add" onclick="app.camAdd()" class="hidden bg-sky-600 text-white font-bold px-4 py-2 rounded-lg"><i class="fa-solid fa-plus mr-1"></i> Lembar Berikutnya</button>
+                <button type="button" id="cam-send" onclick="app.camSend()" class="hidden bg-brand-green text-white font-bold px-5 py-2 rounded-lg">Kirim</button>
+                <button type="button" onclick="app.camClose()" class="bg-red-600 text-white font-bold px-4 py-2 rounded-lg">Batal</button>
+            </div>
+        </div>
+    </div>
+    <div id="nisn-modal" class="fixed inset-0 z-[110] bg-black/60 hidden items-center justify-center p-4">
+        <div class="bg-white rounded-xl shadow-xl w-full max-w-sm p-5">
+            <h3 class="font-bold text-gray-800 mb-1"><i class="fa-solid fa-id-card text-brand-blue mr-1"></i> Cari NISN</h3>
+            <p class="text-xs text-gray-500 mb-3">Ketik nama lengkap persis seperti di data sekolah (huruf besar/kecil tidak berpengaruh).</p>
+            <input type="text" id="nisn-name" autocomplete="off" class="w-full border border-gray-300 rounded-md p-2 text-sm focus:ring-2 focus:ring-brand-blue outline-none" placeholder="Nama lengkap siswa" onkeydown="if(event.key==='Enter')app.searchNisn()">
+            <button type="button" onclick="app.searchNisn()" class="w-full mt-2 bg-brand-blue text-white font-bold py-2 rounded-md">Cari</button>
+            <div id="nisn-result" class="mt-3 text-sm"></div>
+            <button type="button" onclick="app.closeNisnLookup()" class="w-full mt-3 bg-gray-100 text-gray-700 font-medium py-2 rounded-md">Tutup</button>
+        </div>
+    </div>
+    <script>if (typeof ENABLE_NISN_LOOKUP !== 'undefined' && !ENABLE_NISN_LOOKUP) { var l = document.getElementById('nisn-link'); if (l) l.remove(); }</script>
+</body>
+</html>
