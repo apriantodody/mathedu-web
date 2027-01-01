@@ -11,7 +11,7 @@
         // Ubah ke false jika ingin mematikan menu 'Lupa NISN?' di halaman login.
         const ENABLE_NISN_LOOKUP = true;
         const appsScriptUrl = 'https://script.google.com/macros/s/AKfycbxFsm_jicD1T91xZ5kwN4FatZZ4PZJkyw_PtGj6r9e--yjbuA9xNGRD7OYFus48-FZS/exec';
-        const ujianUrl = 'https://script.google.com/macros/s/AKfycbwhiYOc-GfrHpYnLLQoF7FEdwPRpUCbtv_7k39Wbs32bV2GstF9WlhZQ0ZMrRCWuEE/exec';   // aplikasi Ujian Online (Apps Script) - mesin ujian terpisah
+        const ujianUrl = 'https://script.google.com/macros/s/AKfycbzma4yVnzIJ4Yc-2iJ22OByiVZ0e9B5ydfvP9SmL0RM3vOL86aVX6PKTOfeByk4Fj8_kQ/exec';   // aplikasi Ujian Online (Apps Script) - mesin ujian terpisah
 
         const app = {
 state: {
